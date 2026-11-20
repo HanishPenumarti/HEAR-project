@@ -214,6 +214,8 @@ write("predictions", [{**row, "id": i} for i, row in enumerate(PRED["rows"])])
 cal = PRED.get("calibration", {})
 write("calibration", [{"r": round(cal["r_paper_over_ours"], 2), "min_ratio": round(min(cal["ratios"]), 2),
                        "max_ratio": round(max(cal["ratios"]), 2), "implied_paper_clock_ghz": cal["implied_paper_clock_GHz"],
+                       "turbo_factor": round(cal["turbo_factor"], 2) if cal.get("turbo_factor") else None,
+                       "turbo_n": len(cal.get("turbo_ratios", [])),
                        "basis": "Fig 5 SHA1 variants (naive, SSE2, AVX2; encryption and decryption): paper speed / our speed"}]
       if cal else [])
 
@@ -262,12 +264,12 @@ write("async_diag", asy)
 
 # ---- setup comparison -----------------------------------------------------------------------
 write("setup", [
-    {"aspect": "CPU", "paper": "2 x Xeon E5-2695 v4 (Broadwell), 2.1 GHz", "ours": "2 x Xeon E5-2630 v4 (Broadwell), 2.2 GHz, Turbo Boost off"},
-    {"aspect": "Cores per node", "paper": "36", "ours": "20 (Hyper-Threading off)"},
+    {"aspect": "CPU", "paper": "2 x Xeon E5-2695 v4 (Broadwell), 2.1 GHz", "ours": "2 x Xeon E5-2630 v4 (Broadwell), 2.2 GHz, Turbo Boost off (on compute00/07, used for the clang checks)"},
+    {"aspect": "Cores per node", "paper": "36", "ours": "20 (Hyper-Threading off; on for compute00/07, one rank per physical core)"},
     {"aspect": "Nodes used", "paper": "up to 32 (scaling), 48 (GPT-3)", "ours": "up to 4"},
     {"aspect": "Network", "paper": "Cray Aries, 100 Gb/s", "ours": "Mellanox Connect-IB, 40 Gb/s QDR InfiniBand (3.19 GB/s measured point-to-point)"},
     {"aspect": "MPI", "paper": "Cray MPICH 7.7.18", "ours": "Intel MPI 2018 Update 2, DAPL fabric"},
-    {"aspect": "Compiler", "paper": "clang 13.0.1, -O3 -ffast-math -march=native", "ours": "GCC 4.8.5, same flags plus -std=c++11"},
+    {"aspect": "Compiler", "paper": "clang 13.0.1, -O3 -ffast-math -march=native", "ours": "GCC 4.8.5, same flags plus -std=c++11; also GCC 9.3, icpc 18 and clang 9.0.0"},
     {"aspect": "Libraries", "paper": "OpenSSL 1.1.1, MPFR 4.1.0", "ours": "OpenSSL 1.0.2k, MPFR 4.1.0 (built from source)"},
     {"aspect": "Scheduler", "paper": "Slurm", "ours": "PBS Pro 14 (site submission wrapper)"},
 ])
@@ -344,7 +346,9 @@ else:
     ok = rp == ro and vo[A] >= 10 * vo[S] and vp[A] >= 10 * vp[S] and abs(vo[A] - pred_a) / pred_a <= 0.2
     add("Encryption speed per core", "Fig 5", f"AES-NI {vp[A]} GB/s; SHA1 {vp[S]} GB/s",
         f"AES-NI {vo[A]} GB/s (predicted {pred_a:.3g}); SHA1 {vo[S]} GB/s",
-        "holds" if ok else "partial", f"Holds; speed follows the {r_cal:.2f}x clock ratio" if ok else "Partly")
+        "holds" if ok else "partial",
+        (f"Holds; the {r_cal:.2f}x gap is Turbo Boost (our Turbo node: {cal['turbo_factor']:.2f}x)" if cal.get("turbo_factor")
+         else f"Holds; speed follows the {r_cal:.2f}x clock ratio") if ok else "Partly")
 
 
 # 5. Latency overhead: holds if AES-NI adds under 20%, SHA1 at least 3x as much, and the

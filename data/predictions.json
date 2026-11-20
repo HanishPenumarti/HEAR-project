@@ -37,18 +37,21 @@
    "a": 69.26,
    "b": 17.222,
    "G_GB_per_iteration": 2.5066,
+   "clang_80_ranks_pct": 85.7,
    "G_over_gradient": 10.4
   },
   "cosmoflow": {
    "a": 124.59,
    "b": 12.391,
    "G_GB_per_iteration": 0.15,
+   "clang_80_ranks_pct": 136.4,
    "G_over_gradient": 6.5
   },
   "dlrm": {
    "a": 120.4,
    "b": 15.906,
    "G_GB_per_iteration": 0.0447,
+   "clang_80_ranks_pct": 135.6,
    "G_over_gradient": 14.4
   }
  },
@@ -474,17 +477,6 @@
   },
   {
    "experiment": "Fig 9 training overhead",
-   "setting": "resnet, 40 ranks, clang 9 build (encryption only)",
-   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
-   "unit": "%",
-   "predicted": 102.107,
-   "measured": null,
-   "error": null,
-   "error_unit": "points",
-   "kind": "prediction"
-  },
-  {
-   "experiment": "Fig 9 training overhead",
    "setting": "cosmoflow, 80 ranks, GCC 4.8.5 build (encryption only)",
    "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
    "unit": "%",
@@ -518,17 +510,6 @@
   },
   {
    "experiment": "Fig 9 training overhead",
-   "setting": "cosmoflow, 40 ranks, clang 9 build (encryption only)",
-   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
-   "unit": "%",
-   "predicted": 101.75,
-   "measured": null,
-   "error": null,
-   "error_unit": "points",
-   "kind": "prediction"
-  },
-  {
-   "experiment": "Fig 9 training overhead",
    "setting": "dlrm, 80 ranks, GCC 4.8.5 build (encryption only)",
    "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
    "unit": "%",
@@ -559,17 +540,6 @@
    "error": -61.2,
    "error_unit": "points",
    "kind": "model check"
-  },
-  {
-   "experiment": "Fig 9 training overhead",
-   "setting": "dlrm, 40 ranks, clang 9 build (encryption only)",
-   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
-   "unit": "%",
-   "predicted": 100.844,
-   "measured": null,
-   "error": null,
-   "error_unit": "points",
-   "kind": "prediction"
   }
  ]
 }

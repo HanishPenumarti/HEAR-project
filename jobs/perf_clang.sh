@@ -2,8 +2,9 @@
 # Job B: checks the prediction that a clang-built libhear lowers the Fig 9 overhead.
 # Self-contained: native, GCC 4.8.5, GCC 9.3 and clang 9 runs of each DNN proxy in the same job
 # on the same nodes, plus 16 MiB float Allreduces with each build (the proxies use the float path).
-# Runs on however many nodes the job gets, 20 ranks per node (planned for 4; while every
-# Hyper-Threading-off node was busy with another user's jobs it ran on 2 free HT nodes).
+# Runs on however many nodes the job gets, 20 ranks per node. Planned for 4 nodes; it ran on one
+# (compute00) because another user's jobs held every Hyper-Threading-off node for hours and
+# compute07 rejects the job account's SSH logins, so mpirun cannot start ranks there.
 ROOT="$1"; source "$ROOT/jobs/common.sh"; source "$ROOT/jobs/osu_lib.sh"
 export I_MPI_FABRICS=shm:dapl
 # One rank per physical core, also on Hyper-Threading nodes (compute00/05/07)
@@ -14,7 +15,7 @@ TMO=2400
 echo "== $(stamp) job $PBS_JOBID on ${NODES[*]}: $NP ranks"
 # job A's per-slice CSVs (~680 MB, owned by the job account) are summarised in its log: free the space
 rm -f "$RES"/checks/sec/*/tests/security/mantissas_overall_*.csv
-mpirun -n "$N" -ppn 1 -hosts "$HN" sh -c 'echo "$(hostname): no_turbo=$(cat /sys/devices/system/cpu/intel_pstate/no_turbo) $(lscpu | grep -E "^Model name|^Thread" | tr -s " " | tr "\n" " ")"'
+timeout 60 mpirun -n "$N" -ppn 1 -hosts "$HN" sh -c 'echo "$(hostname): no_turbo=$(cat /sys/devices/system/cpu/intel_pstate/no_turbo) $(lscpu | grep -E "^Model name|^Thread" | tr -s " " | tr "\n" " ")"'
 D="$OUT/logs_dnn_b"; mkdir -p "$D"
 hear_dnn() { HENV=(-genv LD_PRELOAD "$ROOT/$1/lib/libhear_release.so" -genv HEAR_ENABLE_AESNI 1 \
                    -genv HEAR_PIPELINING_BLOCK_SIZE 262144 -genv HEAR_MPOOL_SBUF_LEN 8388608); }

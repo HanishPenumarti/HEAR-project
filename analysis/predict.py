@@ -132,6 +132,9 @@ dnn = {(d["model"], d["nranks"], d["build"], d.get("run")): d for d in R["fig9"]
 ratio = lambda m, n, b, run: (dnn.get((m, n, b, run)) or {}).get("ratio_pct")
 base = lambda m, n, run: next((d["baseline_s"] for k, d in dnn.items() if k[0] == m and k[1] == n and k[3] == run), None)
 LBL9 = {"gcc48": "GCC 4.8.5", "gcc9": "GCC 9.3", "clang": "clang 9"}
+# Rank count of job B, if it has run. The 80- and 40-rank clang predictions below were written for
+# a multi-node job B; they are kept only while untested or if job B ran at that rank count.
+nB = max((d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"), default=None)
 FIT = {}
 for model in ("resnet", "cosmoflow", "dlrm"):
     y48, y9 = ratio(model, 80, "gcc48", "P2-P3"), ratio(model, 80, "gcc9", "P2-P3")
@@ -142,13 +145,15 @@ for model in ("resnet", "cosmoflow", "dlrm"):
     # HEAR adds G·c seconds per iteration, G = GB encrypted per rank per iteration (the gradient
     # size, the same at any rank count) and c = contended crypto cost. So b = 100·G / T_native.
     G = b / 100 * base(model, 80, "P2-P3")
-    FIT[model] = {"a": round(a, 2), "b": round(b, 3), "G_GB_per_iteration": round(G, 4)}
-    add("Fig 9 training overhead", f"{model}, 80 ranks, clang 9 build",
-        "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
-        a + b * cc["build_clang"], ratio(model, 80, "clang", "B"), "prediction")
-    # 40 ranks (job B ran on 2 nodes): same G, 40-rank native time and GCC 9.3 overhead from P2-P3
+    FIT[model] = {"a": round(a, 2), "b": round(b, 3), "G_GB_per_iteration": round(G, 4),
+                  "clang_80_ranks_pct": round(a + b * cc["build_clang"], 1)}
+    if nB in (None, 80):
+        add("Fig 9 training overhead", f"{model}, 80 ranks, clang 9 build",
+            "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
+            a + b * cc["build_clang"], ratio(model, 80, "clang", "B"), "prediction")
+    # 40 ranks: same G, 40-rank native time and GCC 9.3 overhead from P2-P3
     y9_40, t40 = ratio(model, 40, "gcc9", "P2-P3"), base(model, 40, "P2-P3")
-    if y9_40 is None or t40 is None:
+    if y9_40 is None or t40 is None or nB not in (None, 40):
         continue
     for bname, key in (("clang", "build_clang"), ("gcc48", "build")):
         add("Fig 9 training overhead", f"{model}, 40 ranks, {'clang 9' if bname == 'clang' else 'GCC 4.8.5'} build",
@@ -171,16 +176,16 @@ for model, G0 in G_SRC.items():
                 add("Fig 9 training overhead", f"{model}, {n} ranks, {LBL9[bname]} build (encryption only)",
                     "100% + gradient bytes × contended float crypto cost ÷ T_native",
                     100 + 100 * G0 * cc[key] / t, ratio(model, n, bname, run), "model check")
-    nB_ = max((d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"), default=40)
-    t = base(model, nB_, "P2-P3")     # fixed before job B: P2-P3's native time at that rank count
-    if t and "build_clang" in cc:
-        add("Fig 9 training overhead", f"{model}, {nB_} ranks, clang 9 build (encryption only)",
-            "100% + gradient bytes × contended float crypto cost ÷ T_native",
-            100 + 100 * G0 * cc["build_clang"] / t, ratio(model, nB_, "clang", "B"), "prediction")
+    # job B: every build against job B's own native time (rule fixed before job B ran)
+    t = base(model, nB, "B") if nB else None
+    for bname, key in (("gcc48", "build"), ("gcc9", "build_gcc9"), ("clang", "build_clang")):
+        if t and key in cc:
+            add("Fig 9 training overhead", f"{model}, {nB} ranks, {LBL9[bname]} build (encryption only)",
+                "100% + gradient bytes × contended float crypto cost ÷ T_native (same job)",
+                100 + 100 * G0 * cc[key] / t, ratio(model, nB, bname, "B"), "prediction")
 
 # Same rule inside job B (same nodes, same Turbo state as job A's crypto costs): the line through
 # job B's own GCC 4.8.5 and GCC 9.3 runs predicts its clang run. Rule fixed before job B ran.
-nB = max((d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"), default=None)
 for model in ("resnet", "cosmoflow", "dlrm"):
     y48, y9 = ratio(model, nB, "gcc48", "B"), ratio(model, nB, "gcc9", "B")
     if nB is None or y48 is None or y9 is None or len(cc) < 3:

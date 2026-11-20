@@ -1,6 +1,6 @@
 #!/bin/sh
 #PBS -q workq
-#PBS -l select=2:ncpus=20:mpiprocs=20
-#PBS -l place=scatter:excl
-#PBS -l walltime=02:30:00
+#PBS -l select=1:ncpus=20:mpiprocs=20:host=compute00
+#PBS -l place=excl
+#PBS -l walltime=02:00:00
 bash @ROOT@/jobs/perf_clang.sh @ROOT@

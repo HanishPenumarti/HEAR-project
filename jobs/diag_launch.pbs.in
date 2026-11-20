@@ -1,0 +1,6 @@
+#!/bin/sh
+#PBS -q workq
+#PBS -l select=1:ncpus=1:mpiprocs=1:host=compute00+1:ncpus=1:mpiprocs=1:host=compute07
+#PBS -l place=scatter
+#PBS -l walltime=00:05:00
+bash @ROOT@/jobs/diag_launch.sh @ROOT@

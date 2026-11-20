@@ -137,7 +137,7 @@
     <h3 id="security-why">Why the numbers differ: the published program cannot produce the paper’s values</h3>
     <ul class="hr-list">
       <li><b>It is not our build.</b> The authors’ code, built <b data-draw="sec_builds" data-source="sec_summary" data-field="builds" data-row="0">—</b> different ways (GCC 4.8.5 with and without <code>-ffast-math</code> and at <code>-O0</code>, GCC 9.3, Intel icpc 18, clang 9 with and without <code>-ffast-math</code>), gives byte-identical output on every slice we tested: <b data-draw="sec_identical" data-source="sec_summary" data-field="identical_slices" data-row="0">—</b> of <b data-draw="sec_slices" data-source="sec_summary" data-field="slices" data-row="0">—</b> slices.</li>
-      <li><b>It is not our hardware.</b> An independent numpy reimplementation, using plain IEEE float32 arithmetic, gives the same counts.</li>
+      <li><b>It is not our hardware or the authors’ C++.</b> An independent numpy reimplementation, using plain IEEE float32 arithmetic, gives the same maximum count, from the same plaintext, for every one of the 2,097,152 ciphertexts in the first slice.</li>
       <li><b>It cannot reach 3.</b> The code multiplies the plaintext by a noise value with one float multiply and keeps the top 21 mantissa bits. Neighbouring noise values move the 23-bit product by 2 to 8 units, so at most two of them can share a 4-unit ciphertext bucket. No correctly rounded build can count 3, the paper’s maximum.</li>
       <li><b>The paper’s program isn’t public.</b> In the libhear history the parser was committed on 19 April 2023, but <code>security.cpp</code> only appears on 25 June 2023, after the paper’s numbers were produced. The code that generated them was never committed.</li>
     </ul>
@@ -168,7 +168,7 @@
   <section class="hr-sec" id="encryption">
     <div class="hr-eyebrow">Performance · Fig 5</div>
     <h2>How fast one core encrypts</h2>
-    <p class="hr-find">Hand-tuned AES-NI encrypts integers at <b data-draw="enc_ours" data-source="encryption" data-field="mean_gbs" data-where="source=Ours&amp;dtype=int&amp;prf=AES-NI (hand-tuned SSE2)&amp;mode=encryption">—</b> GB/s per core here, against <b data-draw="enc_paper" data-source="encryption" data-field="mean_gbs" data-where="source=Paper&amp;dtype=int&amp;prf=AES-NI (hand-tuned SSE2)&amp;mode=encryption">—</b> GB/s in the paper; the SHA1 variants stay below 1 GB/s on both machines. Our nodes run with Turbo Boost off (2.2 GHz), which accounts for most of the gap.</p>
+    <p class="hr-find">Hand-tuned AES-NI encrypts integers at <b data-draw="enc_ours" data-source="encryption" data-field="mean_gbs" data-where="source=Ours&amp;dtype=int&amp;prf=AES-NI (hand-tuned SSE2)&amp;mode=encryption">—</b> GB/s per core here, against <b data-draw="enc_paper" data-source="encryption" data-field="mean_gbs" data-where="source=Paper&amp;dtype=int&amp;prf=AES-NI (hand-tuned SSE2)&amp;mode=encryption">—</b> GB/s in the paper; the SHA1 variants stay below 1 GB/s on both machines. Our nodes run with Turbo Boost off (2.2 GHz). On the one node we found with Turbo on, the same binaries run <b data-draw="cal_tf5" data-source="calibration" data-field="turbo_factor" data-row="0">—</b>× faster, the same factor that separates the paper’s SHA1 speeds from ours (<b data-draw="cal_r5" data-source="calibration" data-field="r" data-row="0">—</b>×): the gap is the clock.</p>
     <figure class="hr-fig" data-source="encryption">
       <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper</span><span><i class="hr-key hr-k-ours"></i>Ours</span></div>
       <div class="hr-two">
@@ -179,10 +179,10 @@
     </figure>
     <figure class="hr-fig" data-source="compilers" id="compilers">
       <h3>The compiler decides the speed of the “compiler-vectorized” routines</h3>
-      <p>libhear’s hand-tuned integer routine runs at the same speed whichever compiler builds it. Its other two AES-NI routines, including the one libhear uses for every <code>MPI_FLOAT</code> Allreduce, are plain C++ that only becomes SIMD if the compiler vectorizes it. The paper used clang 13; none of the three compilers on our cluster get close.</p>
+      <p>libhear’s hand-tuned integer routine runs at the same speed whichever compiler builds it. Its other two AES-NI routines, including the one libhear uses for every <code>MPI_FLOAT</code> Allreduce, are plain C++ that only becomes SIMD if the compiler vectorizes it. The paper used clang 13; none of the three compilers on our cluster gets close. clang 9, which we installed for this check, does for the float routine: <b data-draw="cc_clang9" data-source="compilers" data-field="enc_gbs" data-where="compiler=clang 9&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s, against <b data-draw="cc_clang13" data-source="compilers" data-field="enc_gbs" data-where="compiler=clang 13&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s for the paper’s clang 13. It does not vectorize the integer one as well.</p>
       <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper, clang 13</span><span><i class="hr-key hr-k-ours"></i>GCC 4.8.5</span><span><i class="hr-key" style="background:var(--hr-c2)"></i>GCC 9.3</span><span><i class="hr-key" style="background:var(--hr-c3)"></i>Intel icpc 18</span><span><i class="hr-key" style="background:var(--hr-c4)"></i>clang 9 (installed for this check)</span></div>
       <div class="hr-chart" data-draw="cc_chart">—</div>
-      <figcaption>Encryption throughput on one core for an 8 MiB buffer, same source code and flags, log scale. Our DNN runs (Fig 9) therefore use the GCC 9.3 build.</figcaption>
+      <figcaption>Encryption throughput on one core for an 8 MiB buffer, same source code and flags, log scale. All four of our builds were measured in one job on compute00, which has Turbo Boost on like Piz Daint. Our first Fig 9 runs used the GCC 9.3 build; job B adds clang 9.</figcaption>
     </figure>
     <details>
       <summary>Table</summary>
@@ -293,7 +293,7 @@
   <section class="hr-sec" id="training">
     <div class="hr-eyebrow">Application · Fig 9</div>
     <h2>Overhead in simulated deep-learning training</h2>
-    <p class="hr-find">One training iteration of the authors’ proxy apps takes <b data-draw="dnn_resnet" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;model=ResNet-152&amp;nranks=80&amp;build=GCC 9.3">—</b>% of its native time with HEAR for ResNet-152 at 80 ranks (paper, 256 ranks: <b data-draw="dnn_resnet_p" data-source="dnn" data-field="hear_pct" data-where="source=Paper&amp;model=ResNet-152">—</b>%). The proxies reduce floats, and libhear’s float encryption is the compiler-dependent routine from Fig 5: built with GCC 9.3 it encrypts <b data-draw="cc_gcc9" data-source="compilers" data-field="enc_gbs" data-where="compiler=GCC 9.3&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s per core, against <b data-draw="cc_clang" data-source="compilers" data-field="enc_gbs" data-where="compiler=clang 13&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s with the paper’s clang 13. Most of our extra overhead comes from that, not from the network. ResNet-152 uses the authors’ proxy with 10 timed iterations instead of 100, because the full run exceeded our 40-minute limit per run at 80 ranks. GPT-3 needs 384 ranks and was not run.</p>
+    <p class="hr-find">One training iteration of the authors’ proxy apps takes <b data-draw="dnn_resnet" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=jobs P2-P3&amp;model=ResNet-152&amp;nranks=80&amp;build=GCC 9.3">—</b>% of its native time with HEAR for ResNet-152 at 80 ranks (paper, 256 ranks: <b data-draw="dnn_resnet_p" data-source="dnn" data-field="hear_pct" data-where="source=Paper&amp;model=ResNet-152">—</b>%). The proxies reduce floats, and libhear’s float encryption is the compiler-dependent routine from Fig 5: built with GCC 9.3 it encrypts <b data-draw="cc_gcc9" data-source="compilers" data-field="enc_gbs" data-where="compiler=GCC 9.3&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s per core, against <b data-draw="cc_clang" data-source="compilers" data-field="enc_gbs" data-where="compiler=clang 13&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s with the paper’s clang 13. Most of our extra overhead comes from that, not from the network. ResNet-152 uses the authors’ proxy with 10 timed iterations instead of 100, because the full run exceeded our 40-minute limit per run at 80 ranks. GPT-3 needs 384 ranks and was not run.</p>
     <figure class="hr-fig" data-source="dnn">
       <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper (256 ranks; GPT-3 384; clang 13)</span><span><i class="hr-key hr-k-ours"></i>Ours (80 ranks, 4 nodes; GCC 9.3)</span></div>
       <div class="hr-chart" data-draw="dnn_chart">—</div>
@@ -302,8 +302,8 @@
     <details>
       <summary>Table</summary>
       <div class="hr-scroll">
-        <table data-source="dnn" data-row-key="source,model,nranks,build">
-          <thead><tr><th data-field="source">Run</th><th data-field="model">Model</th><th data-field="nranks" class="hr-num">Ranks</th><th data-field="build">libhear compiler</th><th data-field="native_s" class="hr-num">Native s/iter</th><th data-field="hear_s" class="hr-num">HEAR s/iter</th><th data-field="hear_pct" class="hr-num">HEAR % of native</th></tr></thead>
+        <table data-source="dnn" data-row-key="source,run,model,nranks,build">
+          <thead><tr><th data-field="source">Source</th><th data-field="run">Run</th><th data-field="model">Model</th><th data-field="nranks" class="hr-num">Ranks</th><th data-field="build">libhear compiler</th><th data-field="native_s" class="hr-num">Native s/iter</th><th data-field="hear_s" class="hr-num">HEAR s/iter</th><th data-field="hear_pct" class="hr-num">HEAR % of native</th></tr></thead>
           <tbody data-draw="dnn_rows"></tbody>
         </table>
       </div>
@@ -313,12 +313,14 @@
   <section class="hr-sec" id="predictions">
     <div class="hr-eyebrow">Analysis</div>
     <h2>Do the differences follow from the hardware?</h2>
-    <p class="hr-find">One measured number links the two machines. Fig 5’s SHA1 variants run the same OpenSSL code on both and are limited by the CPU, and they run <b data-draw="cal_r" data-source="calibration" data-field="r" data-row="0">—</b>× faster on Piz Daint (six measurements, <b data-draw="cal_lo" data-source="calibration" data-field="min_ratio" data-row="0">—</b> to <b data-draw="cal_hi" data-source="calibration" data-field="max_ratio" data-row="0">—</b>×), consistent with its Turbo Boost against our fixed 2.2 GHz. With that ratio, the paper’s own measurements, and our native MPI timings, simple models predict most of our overheads.</p>
+    <p class="hr-find">One measured number links the two machines. Fig 5’s SHA1 variants run the same OpenSSL code on both and are limited by the CPU, and they run <b data-draw="cal_r" data-source="calibration" data-field="r" data-row="0">—</b>× faster on Piz Daint (six measurements, <b data-draw="cal_lo" data-source="calibration" data-field="min_ratio" data-row="0">—</b> to <b data-draw="cal_hi" data-source="calibration" data-field="max_ratio" data-row="0">—</b>×), consistent with its Turbo Boost against our fixed 2.2 GHz. We then measured it directly: on compute00, the one node with Turbo Boost on, the same binaries run <b data-draw="cal_tf" data-source="calibration" data-field="turbo_factor" data-row="0">—</b>× faster than on our other nodes. With that ratio, the paper’s own measurements, and our native MPI timings, simple models predict most of our overheads.</p>
     <ul class="hr-list">
       <li><b>Fig 4:</b> the paper’s encryption cycles, scaled by the ratio, divided by our communication cycles.</li>
       <li><b>Fig 8:</b> the paper’s per-call HEAR time, scaled by the ratio, divided by our native latency at each rank count.</li>
       <li><b>Figs 6 and 7:</b> synchronous HEAR as native time plus encryption and decryption at the speed we measured with the same number of cores encrypting at once; pipelined HEAR the same, but starting from our chunked-MPI control.</li>
-      <li><b>Fig 5 and Fig 9 with clang:</b> written down before the clang build was measured or run.</li>
+      <li><b>Fig 5 with clang:</b> the paper’s clang-13 speed, scaled to our clock, written down before the clang build existed. It ran on the Turbo node, so the prediction is scaled back up by the Turbo factor measured there on the other builds.</li>
+      <li><b>Fig 6 on job B’s nodes:</b> synchronous HEAR as native time plus encryption at the contended speed measured in job A; pipelined HEAR the same from the chunked-MPI control. The encryption term was fixed before job B ran.</li>
+      <li><b>Fig 9 with clang:</b> two competing rules, both fixed before job B ran: encryption time only (gradient bytes × contended crypto cost, over job B’s native time), and a line through job B’s two GCC builds against crypto cost. The same line through the 80-rank runs predicts clang at 80 ranks, which we could not run.</li>
     </ul>
     <figure class="hr-fig" data-source="predictions">
       <div class="hr-legend"><span><i class="hr-key hr-dot" style="background:var(--hr-c2)"></i>Model check (inputs independent, result already measured)</span><span><i class="hr-key hr-dot" style="background:var(--hr-c4)"></i>Prediction made before the measurement</span><span><i class="hr-key hr-line hr-k-muted"></i>Perfect prediction</span></div>
@@ -348,7 +350,9 @@
       <li>Fig 9: the ResNet-152 proxy ran with 5 warm-up and 10 timed iterations instead of 100 and 100, because the full run exceeded the 40-minute limit we set per run at 80 ranks. It reports the same per-iteration average.</li>
       <li>Not in the paper, added to explain what we saw: synchronous HEAR at every scaling point; a control library (<code>control/chunk.c</code>) that chunks native MPI exactly like HEAR’s pipeline without encrypting; a run with Intel MPI’s progress threads; and the compiler comparison.</li>
       <li>Fig 5’s driver script is a Python program; the compute nodes have no Python 3, so the same commands ran from a bash loop.</li>
-      <li>Jobs ran through the cluster’s PBS submission wrapper, on nodes with Hyper-Threading off and Turbo Boost off.</li>
+      <li>Jobs ran through the cluster’s PBS submission wrapper, on nodes with Hyper-Threading off and Turbo Boost off. The clang checks (jobs A and B) ran on compute00, the only node that could run them: another user’s jobs held every Hyper-Threading-off node for hours, and compute07 rejects the job account’s SSH logins, so MPI cannot start ranks there. compute00 has Hyper-Threading and Turbo Boost on; every rank was pinned to its own physical core, and each comparison in those jobs uses baselines measured in the same job. Job B therefore ran on one node (20 ranks) instead of four.</li>
+      <li>clang: LLVM’s signed 9.0.0 release binaries (signature verified), unpacked inside our work directory and called by absolute path; nothing system-wide changed. LLVM publishes 9.0.0 binaries built for an older Linux (SLES 11.3) that run on the cluster’s CentOS 7 without compiling LLVM from source; the paper used clang 13.</li>
+      <li>Security check: the authors’ <code>security.cpp</code>, unchanged, on three slices of 512 plaintexts each, built seven ways; plus an independent numpy version.</li>
     </ul>
   </details>
 </article>
@@ -678,7 +682,7 @@ dash.calc('sec_summary', {
   title: 'Security slices compared',
   description: 'How many builds were compared, on how many slices, and on how many slices every build gave byte-identical output.',
   fn: (security_check) => {
-    const rows = security_check.filter((r) => r.fingerprint && r.build !== 'numpy');
+    const rows = security_check.filter((r) => r.fingerprint && !String(r.build).startsWith('numpy'));
     const slices = Array.from(new Set(rows.map((r) => r.check)));
     const identical = slices.filter((s) => new Set(rows.filter((r) => r.check === s).map((r) => r.fingerprint)).size === 1);
     return [{ builds: new Set(rows.map((r) => r.build)).size, slices: slices.length, identical_slices: identical.length }];
@@ -724,6 +728,9 @@ dash.calc('prec_count', {
   cell('cal_r', 'calibration', {}, 'r');
   cell('cal_lo', 'calibration', {}, 'min_ratio');
   cell('cal_hi', 'calibration', {}, 'max_ratio');
+  cell('cal_tf', 'calibration', {}, 'turbo_factor');
+  cell('cal_tf5', 'calibration', {}, 'turbo_factor');
+  cell('cal_r5', 'calibration', {}, 'r');
   cell('sec_builds', 'sec_summary', {}, 'builds');
   cell('sec_identical', 'sec_summary', {}, 'identical_slices');
   cell('sec_slices', 'sec_summary', {}, 'slices');
@@ -746,7 +753,7 @@ dash.calc('prec_count', {
   cell('tp_fair40', 'scaling', { source: 'Ours', dtype: 'int', nranks: 40 }, 'best_vs_best_native_pct', one);
   cell('tp_fair80', 'scaling', { source: 'Ours', dtype: 'int', nranks: 80 }, 'best_vs_best_native_pct', one);
   cell('ls_ours80', 'scaling', { source: 'Ours', dtype: 'int', nranks: 80 }, 'lat_overhead_pct', one);
-  cell('dnn_resnet', 'dnn', { source: 'Ours', model: 'ResNet-152', nranks: 80, build: 'GCC 9.3' }, 'hear_pct', one);
+  cell('dnn_resnet', 'dnn', { source: 'Ours', run: 'jobs P2-P3', model: 'ResNet-152', nranks: 80, build: 'GCC 9.3' }, 'hear_pct', one);
   cell('bs_chunk40', 'scaling', { source: 'Ours', dtype: 'int', nranks: 40 }, 'chunked_native_pct', one);
   cell('as_pipe', 'async_diag', { variant: 'Pipelined HEAR', block_label: '256 KiB' }, 'pct_of_native', one);
   cell('as_pipe_async', 'async_diag', { variant: 'Pipelined HEAR + progress threads', block_label: '256 KiB' }, 'pct_of_native', one);
@@ -754,6 +761,8 @@ dash.calc('prec_count', {
   const fv = "float · compiler-vectorized (libhear's float path)";
   cell('cc_gcc9', 'compilers', { compiler: 'GCC 9.3', variant: fv }, 'enc_gbs', gbs);
   cell('cc_clang', 'compilers', { compiler: 'clang 13', variant: fv }, 'enc_gbs', gbs);
+  cell('cc_clang9', 'compilers', { compiler: 'clang 9', variant: fv }, 'enc_gbs', gbs);
+  cell('cc_clang13', 'compilers', { compiler: 'clang 13', variant: fv }, 'enc_gbs', gbs);
   cell('dnn_resnet_p', 'dnn', { source: 'Paper', model: 'ResNet-152' }, 'hear_pct', one);
 })();
 
@@ -806,7 +815,7 @@ dash.draw('ls_rows', (el) => {
 });
 dash.draw('dnn_rows', (el) => {
   if (!HR.rowsOk('dnn')) { el.replaceChildren(); return; }
-  HR.tbody(el, dash.data('dnn').data, [{ field: 'source' }, { field: 'model' }, { field: 'nranks', num: true }, { field: 'build' }, { field: 'native_s', num: true }, { field: 'hear_s', num: true }, { field: 'hear_pct', num: true }], ['source', 'model', 'nranks', 'build']);
+  HR.tbody(el, dash.data('dnn').data, [{ field: 'source' }, { field: 'run' }, { field: 'model' }, { field: 'nranks', num: true }, { field: 'build' }, { field: 'native_s', num: true }, { field: 'hear_s', num: true }, { field: 'hear_pct', num: true }], ['source', 'run', 'model', 'nranks', 'build']);
 });
 
 /* Charts */
