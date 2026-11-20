@@ -42,8 +42,8 @@ What explains the differences:
 
 Predict-then-check: `analysis/predict.py` derives our numbers from the paper's and from our own
 hardware measurements. Predictions written before their measurement existed are in
-`data/predictions_pre.json` (Fig 5 with clang) and `data/predictions_pre_jobB.json` (job B); the
-git history shows they predate the runs.
+`data/predictions_pre.json` (Fig 5 with clang), `data/predictions_pre_jobB.json` (job B on one node)
+and `data/predictions_pre_jobB80.json` (job B on four nodes); the git history shows they predate the runs.
 
 `datasets/hear_results.json` has every number; `dashboard/index.html` renders them.
 
@@ -58,7 +58,7 @@ git history shows they predate the runs.
 | `build_security_slices.sh` | Builds the authors' `security.cpp`, unchanged, seven ways (GCC 4.8.5 with/without `-ffast-math` and at `-O0`, GCC 9.3, icpc 18, clang 9 with/without `-ffast-math`) through `control/security_slice.cpp`, which runs it on a slice of plaintexts. |
 | `control/chunk.c` | **Our addition.** Splits `MPI_Allreduce` into blocks with the same `Iallreduce`+`Wait` calls as libhear's pipeline, without encryption. |
 | `control/resnet152_short.cpp` | The authors' ResNet-152 proxy with 5+10 iterations instead of 100+100 (the full run exceeded 40 min per run at 80 ranks). |
-| `jobs/*.pbs.in`, `jobs/*.sh` | PBS jobs. `submit.sh` fills in absolute paths. `probe` = environment check; `perf2` = Figs 4, 6, 7/8 at 2 nodes + memcmp correctness; `local` = Fig 3 precision + unit tests; `fig5`/`fig5b` = Fig 5; `compilertest` = AES-NI speed per compiler; `perf4` (+ `perf4_tail.sh`, `tail_builds.txt`) = 4-node scaling, synchronous HEAR, chunked control, Fig 9, progress-thread diagnostic; `perf_dnn2` = ResNet-152 and GCC 4.8.5 DNN runs; `security` = §5.3.1; `checks` = job A (speed per compiler, clang memcmp check, security slices, encryption speed with k cores busy); `perf_clang` = job B (DNN proxies and 16 MiB Allreduce per build, with chunked-MPI and synchronous-HEAR controls); `diag_launch` = why mpirun hangs with compute07. |
+| `jobs/*.pbs.in`, `jobs/*.sh` | PBS jobs. `submit.sh` fills in absolute paths. `probe` = environment check; `perf2` = Figs 4, 6, 7/8 at 2 nodes + memcmp correctness; `local` = Fig 3 precision + unit tests; `fig5`/`fig5b` = Fig 5; `compilertest` = AES-NI speed per compiler; `perf4` (+ `perf4_tail.sh`, `tail_builds.txt`) = 4-node scaling, synchronous HEAR, chunked control, Fig 9, progress-thread diagnostic; `perf_dnn2` = ResNet-152 and GCC 4.8.5 DNN runs; `security` = §5.3.1; `checks` = job A (speed per compiler, clang memcmp check, security slices, encryption speed with k cores busy); `perf_clang` = job B (DNN proxies and 16 MiB Allreduce per build, with chunked-MPI and synchronous-HEAR controls; `perf_clang4` runs it on four nodes and adds Intel MPI's timing statistics and a 26.3 MB Allreduce); `stats_test` = one-node check that those statistics work with the HEAR preload; `diag_launch` = why mpirun hangs with compute07. |
 | `analysis/parse_logs.py` | Logs → tidy CSVs (works on our logs and on the authors' `logs.sc23`). |
 | `analysis/summarize.py` | CSVs → `data/results.json`, using the formulas of the authors' plotting scripts. |
 | `analysis/predict.py` | Predict-then-check models: clock ratio, Turbo factor, encryption speed under contention. |

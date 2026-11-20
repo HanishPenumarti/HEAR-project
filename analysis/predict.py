@@ -132,9 +132,10 @@ dnn = {(d["model"], d["nranks"], d["build"], d.get("run")): d for d in R["fig9"]
 ratio = lambda m, n, b, run: (dnn.get((m, n, b, run)) or {}).get("ratio_pct")
 base = lambda m, n, run: next((d["baseline_s"] for k, d in dnn.items() if k[0] == m and k[1] == n and k[3] == run), None)
 LBL9 = {"gcc48": "GCC 4.8.5", "gcc9": "GCC 9.3", "clang": "clang 9"}
-# Rank count of job B, if it has run. The 80- and 40-rank clang predictions below were written for
-# a multi-node job B; they are kept only while untested or if job B ran at that rank count.
-nB = max((d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"), default=None)
+# Rank counts job B ran at (20 = one node, job 31125; 80 = four nodes, job 31227). The 80-rank
+# clang predictions below were written before the 4-node job B ran; the 40-rank ones only count
+# if job B ever runs at 40 ranks.
+NBS = sorted({d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"})
 FIT = {}
 for model in ("resnet", "cosmoflow", "dlrm"):
     y48, y9 = ratio(model, 80, "gcc48", "P2-P3"), ratio(model, 80, "gcc9", "P2-P3")
@@ -147,13 +148,13 @@ for model in ("resnet", "cosmoflow", "dlrm"):
     G = b / 100 * base(model, 80, "P2-P3")
     FIT[model] = {"a": round(a, 2), "b": round(b, 3), "G_GB_per_iteration": round(G, 4),
                   "clang_80_ranks_pct": round(a + b * cc["build_clang"], 1)}
-    if nB in (None, 80):
+    if True:   # pending until the 4-node job B has run
         add("Fig 9 training overhead", f"{model}, 80 ranks, clang 9 build",
             "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
             a + b * cc["build_clang"], ratio(model, 80, "clang", "B"), "prediction")
     # 40 ranks: same G, 40-rank native time and GCC 9.3 overhead from P2-P3
     y9_40, t40 = ratio(model, 40, "gcc9", "P2-P3"), base(model, 40, "P2-P3")
-    if y9_40 is None or t40 is None or nB not in (None, 40):
+    if y9_40 is None or t40 is None or 40 not in NBS:
         continue
     for bname, key in (("clang", "build_clang"), ("gcc48", "build")):
         add("Fig 9 training overhead", f"{model}, 40 ranks, {'clang 9' if bname == 'clang' else 'GCC 4.8.5'} build",
@@ -177,23 +178,51 @@ for model, G0 in G_SRC.items():
                     "100% + gradient bytes × contended float crypto cost ÷ T_native",
                     100 + 100 * G0 * cc[key] / t, ratio(model, n, bname, run), "model check")
     # job B: every build against job B's own native time (rule fixed before job B ran)
-    t = base(model, nB, "B") if nB else None
-    for bname, key in (("gcc48", "build"), ("gcc9", "build_gcc9"), ("clang", "build_clang")):
-        if t and key in cc:
-            add("Fig 9 training overhead", f"{model}, {nB} ranks, {LBL9[bname]} build (encryption only)",
-                "100% + gradient bytes × contended float crypto cost ÷ T_native (same job)",
-                100 + 100 * G0 * cc[key] / t, ratio(model, nB, bname, "B"), "prediction")
+    for nB in NBS:
+        t = base(model, nB, "B")
+        for bname, key in (("gcc48", "build"), ("gcc9", "build_gcc9"), ("clang", "build_clang")):
+            if t and key in cc:
+                add("Fig 9 training overhead", f"{model}, {nB} ranks, {LBL9[bname]} build (encryption only)",
+                    "100% + gradient bytes × contended float crypto cost ÷ T_native (same job)",
+                    100 + 100 * G0 * cc[key] / t, ratio(model, nB, bname, "B"), "prediction")
 
 # Same rule inside job B (same nodes, same Turbo state as job A's crypto costs): the line through
 # job B's own GCC 4.8.5 and GCC 9.3 runs predicts its clang run. Rule fixed before job B ran.
-for model in ("resnet", "cosmoflow", "dlrm"):
-    y48, y9 = ratio(model, nB, "gcc48", "B"), ratio(model, nB, "gcc9", "B")
-    if nB is None or y48 is None or y9 is None or len(cc) < 3:
+for nB in NBS:
+    for model in ("resnet", "cosmoflow", "dlrm"):
+        y48, y9 = ratio(model, nB, "gcc48", "B"), ratio(model, nB, "gcc9", "B")
+        if y48 is None or y9 is None or len(cc) < 3:
+            continue
+        b = (y48 - y9) / (cc["build"] - cc["build_gcc9"])
+        add("Fig 9 training overhead", f"{model}, {nB} ranks, clang 9 build (same-job fit)",
+            "line through job B's GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
+            y9 + b * (cc["build_clang"] - cc["build_gcc9"]), ratio(model, nB, "clang", "B"), "prediction")
+
+# Proportional amplification, written before the 4-node job B ran (2026-11-20). At 80 ranks HEAR's
+# extra time per iteration with the GCC builds was k times the encryption-only estimate (k = 6-19),
+# and on one node k = 1.2-1.5. If the extra time stays proportional to encryption time, clang's
+# overhead is 100% + k × its encryption-only overhead, with k the mean over the two GCC builds:
+#   (a) k from the earlier 80-rank runs (P2-P3): a number fixed now;
+#   (b) k from job B's own GCC runs at the same rank count: a rule fixed now.
+AMP = {}
+for model, G0 in G_SRC.items():
+    if "build_clang" not in cc:
         continue
-    b = (y48 - y9) / (cc["build"] - cc["build_gcc9"])
-    add("Fig 9 training overhead", f"{model}, {nB} ranks, clang 9 build (same-job fit)",
-        "line through job B's GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
-        y9 + b * (cc["build_clang"] - cc["build_gcc9"]), ratio(model, nB, "clang", "B"), "prediction")
+    for nb, run, tag in [(80, "P2-P3", "k from the earlier 80-rank runs")] + [(n, "B", "k from the same job") for n in NBS]:
+        t = base(model, nb, run)
+        ks = [(ratio(model, nb, bname, run) - 100) / (100 * G0 * cc[key] / t)
+              for bname, key in (("gcc48", "build"), ("gcc9", "build_gcc9"))
+              if t and key in cc and ratio(model, nb, bname, run) is not None]
+        if len(ks) < 2:
+            continue
+        k = float(np.mean(ks))
+        AMP[f"{model}/{nb}/{run}"] = [round(x, 2) for x in ks]
+        # (a) uses the earlier runs' native time, so its number is fixed before job B runs
+        add("Fig 9 training overhead", f"{model}, {nb} ranks, clang 9 build (proportional, {tag})",
+            "100% + k × clang's encryption-only overhead, k = GCC builds' extra time ÷ their encryption-only estimate",
+            100 + k * 100 * G0 * cc["build_clang"] / t, ratio(model, nb, "clang", "B"),
+            "prediction" if nb == 80 else "model check")   # the 20-rank run predates this model
+CAL["amplification_k"] = AMP
 
 # ---- job B (same nodes as job A's contention run): Fig 6 synchronous and pipelined HEAR ------
 # T_sync = T_native + 16 MiB ÷ enc(k=20) + 16 MiB ÷ dec(k=20); T_pipe = T_chunked + the same.
