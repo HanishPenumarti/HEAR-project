@@ -1,0 +1,1 @@
+2026-11-20 12:17:10 mpirun -n 20 -ppn 20 -hosts compute00.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build_gcc9/lib/libhear_release_mpool.so -genv HEAR_ENABLE_AESNI 1 -genv HEAR_MPOOL_SBUF_LEN 33554432 /home/<user>/BT2024190/hear_repro/build/bin/dlrm

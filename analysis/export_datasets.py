@@ -210,7 +210,15 @@ write("dnn", dn)
 # ---- predict-then-check rows (analysis/predict.py) -----------------------------------------------
 pj = DATA / "predictions.json"
 PRED = json.loads(pj.read_text(encoding="utf-8")) if pj.exists() else {"rows": [], "calibration": {}}
-write("predictions", [{**row, "id": i} for i, row in enumerate(PRED["rows"])])
+def _pround(row):
+    r = dict(row)
+    for k in ("predicted", "measured"):
+        if r.get(k) is not None:
+            r[k] = round(r[k], 1) if r.get("unit") == "%" else r3(r[k], 3)
+    return r
+
+
+write("predictions", [{**_pround(row), "id": i} for i, row in enumerate(PRED["rows"])])
 cal = PRED.get("calibration", {})
 write("calibration", [{"r": round(cal["r_paper_over_ours"], 2), "min_ratio": round(min(cal["ratios"]), 2),
                        "max_ratio": round(max(cal["ratios"]), 2), "implied_paper_clock_ghz": cal["implied_paper_clock_GHz"],
@@ -390,8 +398,11 @@ else:
     gain = obest["pct_of_native"] - osync["pct_of_native"]
     chunking = bool(ch40 and ch40.get("chunked_native_pct") and ch40["chunked_native_pct"] >= 120)
     st = "partial" if chunking else ("holds" if interior and gain >= 2 else "partial")
+    p6 = pick(PR, experiment="Fig 6 synchronous HEAR, job B nodes", setting="int, GCC 4.8.5, 20 ranks")
+    p6txt = (f"; synchronous on job B's node: predicted {p6['predicted']:.1f}%, measured {p6['measured']:.1f}%"
+             if p6 and p6.get("measured") is not None else "")
     add("Pipelining block size", "Fig 6", f"best {pbest['block_label']} → {pbest['pct_of_native']}% (sync {psync['pct_of_native']}%)",
-        f"best {obest['block_label']} → {obest['pct_of_native']}% (sync {osync['pct_of_native']}%)", st,
+        f"best {obest['block_label']} → {obest['pct_of_native']}% (sync {osync['pct_of_native']}%)" + p6txt, st,
         "Same curve, different cause (chunking, not overlap)" if chunking else ("Holds" if st == "holds" else "Partly"))
 
 # 7. Throughput scaling: holds if HEAR's best setting keeps at least 70% of the best native
@@ -455,9 +466,12 @@ else:
     st = "holds" if near and same_order else ("partial" if explained else "not_reproduced")
     add("Deep-learning training overhead", "Fig 9", paper_txt,
         "clang 9: " + ", ".join(f"{k} {v}%" for k, v in clang.items()) + "; GCC 9.3: "
-        + ", ".join(f"{k} {v}%" for k, v in gcc9.items()) + f" ({nB} ranks, same job)", st,
+        + ", ".join(f"{k} {v}%" for k, v in gcc9.items())
+        + f" ({nB} ranks on {max(1, nB // 20)} node{'s' if nB > 20 else ''}, same job)", st,
         {"holds": "Holds with clang", "partial": "Partly: the compiler explains the gap",
-         "not_reproduced": "Not reproduced"}[st])
+         "not_reproduced": f"Not reproduced; with clang {sum(abs(clang[k] - pd_[k]) <= 15 for k in clang)} of "
+                           f"{len(clang)} within 15 points of the paper"
+                           + (", same ranking" if same_order else "")}[st])
 write("scorecard", card)
 
 stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")

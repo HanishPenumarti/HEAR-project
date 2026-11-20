@@ -225,6 +225,7 @@
       <figcaption>Throughput per rank of a 16 MiB integer-sum Allreduce at full node occupancy, as a percentage of native MPI on the same nodes. Block size is in bytes (4 × the element count libhear takes).</figcaption>
     </figure>
     <p class="hr-find">Above 100% the gain is not encryption overlapping communication. Splitting a 16 MiB Allreduce into 1 MiB pieces makes Intel MPI itself faster: our control, which makes the same chunked calls without encrypting, reaches <b data-draw="bs_chunk40" data-source="scaling" data-field="chunked_native_pct" data-where="source=Ours&amp;dtype=int&amp;nranks=40">—</b>% of the default Allreduce at 40 ranks (Fig 7 table). Turning on Intel MPI’s background progress threads, which would let a block travel while the next one is encrypted, makes things worse: pipelined HEAR with 256 KiB blocks drops from <b data-draw="as_pipe" data-source="async_diag" data-field="pct_of_native" data-where="variant=Pipelined HEAR&amp;block_label=256 KiB">—</b>% to <b data-draw="as_pipe_async" data-source="async_diag" data-field="pct_of_native" data-where="variant=Pipelined HEAR + progress threads&amp;block_label=256 KiB">—</b>% of native.</p>
+    <p class="hr-find">Can the synchronous percentage be computed from the hardware? Native time plus the time to encrypt and decrypt 16 MiB at the speed we measured with all 20 cores encrypting at once gives <b data-draw="p6_pred" data-source="predictions" data-field="predicted" data-where="experiment=Fig 6 synchronous HEAR, job B nodes&amp;setting=int, GCC 4.8.5, 20 ranks">—</b>% for the node job B ran on, written down before the run; we measured <b data-draw="p6_meas" data-source="predictions" data-field="measured" data-where="experiment=Fig 6 synchronous HEAR, job B nodes&amp;setting=int, GCC 4.8.5, 20 ranks">—</b>%. The same model is within a few points for every build and data type there (Analysis section).</p>
     <figure class="hr-fig" data-source="async_diag" id="async">
       <h3>Diagnostic: pipelining with background progress turned on</h3>
       <div class="hr-legend"><span><i class="hr-key hr-k-ours"></i>Intel MPI default</span><span><i class="hr-key" style="background:var(--hr-c2)"></i>With progress threads on idle cores</span></div>
@@ -293,12 +294,20 @@
   <section class="hr-sec" id="training">
     <div class="hr-eyebrow">Application · Fig 9</div>
     <h2>Overhead in simulated deep-learning training</h2>
-    <p class="hr-find">One training iteration of the authors’ proxy apps takes <b data-draw="dnn_resnet" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=jobs P2-P3&amp;model=ResNet-152&amp;nranks=80&amp;build=GCC 9.3">—</b>% of its native time with HEAR for ResNet-152 at 80 ranks (paper, 256 ranks: <b data-draw="dnn_resnet_p" data-source="dnn" data-field="hear_pct" data-where="source=Paper&amp;model=ResNet-152">—</b>%). The proxies reduce floats, and libhear’s float encryption is the compiler-dependent routine from Fig 5: built with GCC 9.3 it encrypts <b data-draw="cc_gcc9" data-source="compilers" data-field="enc_gbs" data-where="compiler=GCC 9.3&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s per core, against <b data-draw="cc_clang" data-source="compilers" data-field="enc_gbs" data-where="compiler=clang 13&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s with the paper’s clang 13. Most of our extra overhead comes from that, not from the network. ResNet-152 uses the authors’ proxy with 10 timed iterations instead of 100, because the full run exceeded our 40-minute limit per run at 80 ranks. GPT-3 needs 384 ranks and was not run.</p>
+    <p class="hr-find">One training iteration of the authors’ proxy apps takes <b data-draw="dnn_resnet" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=jobs P2-P3&amp;model=ResNet-152&amp;nranks=80&amp;build=GCC 9.3">—</b>% of its native time with HEAR for ResNet-152 at 80 ranks (paper, 256 ranks: <b data-draw="dnn_resnet_p" data-source="dnn" data-field="hear_pct" data-where="source=Paper&amp;model=ResNet-152">—</b>%). The proxies reduce floats, and libhear’s float encryption is the compiler-dependent routine from Fig 5: built with GCC 9.3 it encrypts <b data-draw="cc_gcc9" data-source="compilers" data-field="enc_gbs" data-where="compiler=GCC 9.3&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s per core, against <b data-draw="cc_clang" data-source="compilers" data-field="enc_gbs" data-where="compiler=clang 13&amp;variant=float · compiler-vectorized (libhear's float path)">—</b> GB/s with the paper’s clang 13. ResNet-152 uses the authors’ proxy with 10 timed iterations instead of 100, because the full run exceeded our 40-minute limit per run at 80 ranks. GPT-3 needs 384 ranks and was not run.</p>
     <figure class="hr-fig" data-source="dnn">
       <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper (256 ranks; GPT-3 384; clang 13)</span><span><i class="hr-key hr-k-ours"></i>Ours (80 ranks, 4 nodes; GCC 9.3)</span></div>
       <div class="hr-chart" data-draw="dnn_chart">—</div>
       <figcaption>Time per iteration with HEAR as a percentage of native (100% = no overhead). Compute is simulated with sleeps, communication is real MPI, as in the paper.</figcaption>
     </figure>
+    <h3 id="jobb">Job B: the compiler test, on one node</h3>
+    <p class="hr-find">Rebuilt with clang 9, HEAR’s overhead on one node (20 ranks) falls from <b data-draw="jb_rn9" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=job B&amp;model=ResNet-152&amp;nranks=20&amp;build=GCC 9.3">—</b>% to <b data-draw="jb_rnc" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=job B&amp;model=ResNet-152&amp;nranks=20&amp;build=clang 9">—</b>% for ResNet-152, from <b data-draw="jb_dl9" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=job B&amp;model=DLRM&amp;nranks=20&amp;build=GCC 9.3">—</b>% to <b data-draw="jb_dlc" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=job B&amp;model=DLRM&amp;nranks=20&amp;build=clang 9">—</b>% for DLRM and from <b data-draw="jb_cf9" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=job B&amp;model=CosmoFlow&amp;nranks=20&amp;build=GCC 9.3">—</b>% to <b data-draw="jb_cfc" data-source="dnn" data-field="hear_pct" data-where="source=Ours&amp;run=job B&amp;model=CosmoFlow&amp;nranks=20&amp;build=clang 9">—</b>% for CosmoFlow. Written down before the run, native time plus the encryption time at the contended speed from job A predicted <b data-draw="jb_pcf" data-source="predictions" data-field="predicted" data-where="experiment=Fig 9 training overhead&amp;setting=cosmoflow, 20 ranks, clang 9 build (encryption only)">—</b>% for CosmoFlow with clang, <b data-draw="jb_pdl" data-source="predictions" data-field="predicted" data-where="experiment=Fig 9 training overhead&amp;setting=dlrm, 20 ranks, clang 9 build (encryption only)">—</b>% for DLRM and <b data-draw="jb_prn" data-source="predictions" data-field="predicted" data-where="experiment=Fig 9 training overhead&amp;setting=resnet, 20 ranks, clang 9 build (encryption only)">—</b>% for ResNet-152. On one node the overhead is the encryption, and the compiler sets its cost.</p>
+    <figure class="hr-fig" data-source="dnn">
+      <div class="hr-legend"><span><i class="hr-key" style="background:var(--cds-chart-muted)"></i>Native MPI chunked like HEAR, no encryption</span><span><i class="hr-key" style="background:var(--hr-c1)"></i>Pipelined HEAR, GCC 4.8.5</span><span><i class="hr-key" style="background:var(--hr-c2)"></i>Pipelined HEAR, GCC 9.3</span><span><i class="hr-key" style="background:var(--hr-c4)"></i>Pipelined HEAR, clang 9</span><span><i class="hr-key" style="background:var(--hr-c5)"></i>Synchronous HEAR, GCC 9.3</span><span><i class="hr-key" style="background:var(--hr-c6)"></i>Synchronous HEAR, clang 9</span></div>
+      <div class="hr-chart hr-tall" data-draw="dnnb_chart">—</div>
+      <figcaption>One node, 20 ranks, every variant in the same job (compute00, Turbo Boost on). 100% = native MPI in that job. Chunking costs nothing on one node, and synchronous HEAR is a few points faster than pipelined.</figcaption>
+    </figure>
+    <p>What one node cannot show: at 40 and 80 ranks our GCC overheads are 6 to 14 times the encryption time alone, and they still scale with encryption speed (GCC 4.8.5 is far slower than GCC 9.3 there). Whether clang closes that multi-node gap is untested. Job B was planned for four nodes but every Hyper-Threading-off node was busy for hours, and the only other free node, compute07, cannot start MPI ranks.</p>
     <details>
       <summary>Table</summary>
       <div class="hr-scroll">
@@ -325,7 +334,7 @@
     <figure class="hr-fig" data-source="predictions">
       <div class="hr-legend"><span><i class="hr-key hr-dot" style="background:var(--hr-c2)"></i>Model check (inputs independent, result already measured)</span><span><i class="hr-key hr-dot" style="background:var(--hr-c4)"></i>Prediction made before the measurement</span><span><i class="hr-key hr-line hr-k-muted"></i>Perfect prediction</span></div>
       <div class="hr-chart hr-tall" data-draw="pred_chart">—</div>
-      <figcaption>Each point is one percentage the model predicts, plotted against what we measured. Points on the diagonal are predicted exactly. Speeds in GB/s are in the table.</figcaption>
+      <figcaption>Each point is one percentage the model predicts, plotted against what we measured. Points on the diagonal are predicted exactly. The flat row of green points on the right is our 40- and 80-rank training runs, where encryption time alone predicts only 104–113%: something beyond encryption costs us there. Speeds in GB/s are in the table.</figcaption>
     </figure>
     <details>
       <summary>All predictions</summary>
@@ -764,6 +773,20 @@ dash.calc('prec_count', {
   cell('cc_clang9', 'compilers', { compiler: 'clang 9', variant: fv }, 'enc_gbs', gbs);
   cell('cc_clang13', 'compilers', { compiler: 'clang 13', variant: fv }, 'enc_gbs', gbs);
   cell('dnn_resnet_p', 'dnn', { source: 'Paper', model: 'ResNet-152' }, 'hear_pct', one);
+  const jb = { source: 'Ours', run: 'job B', nranks: 20 };
+  cell('jb_rn9', 'dnn', { ...jb, model: 'ResNet-152', build: 'GCC 9.3' }, 'hear_pct', one);
+  cell('jb_rnc', 'dnn', { ...jb, model: 'ResNet-152', build: 'clang 9' }, 'hear_pct', one);
+  cell('jb_dl9', 'dnn', { ...jb, model: 'DLRM', build: 'GCC 9.3' }, 'hear_pct', one);
+  cell('jb_dlc', 'dnn', { ...jb, model: 'DLRM', build: 'clang 9' }, 'hear_pct', one);
+  cell('jb_cf9', 'dnn', { ...jb, model: 'CosmoFlow', build: 'GCC 9.3' }, 'hear_pct', one);
+  cell('jb_cfc', 'dnn', { ...jb, model: 'CosmoFlow', build: 'clang 9' }, 'hear_pct', one);
+  const f9 = (m) => ({ experiment: 'Fig 9 training overhead', setting: m + ', 20 ranks, clang 9 build (encryption only)' });
+  cell('jb_pcf', 'predictions', f9('cosmoflow'), 'predicted', one);
+  cell('jb_pdl', 'predictions', f9('dlrm'), 'predicted', one);
+  cell('jb_prn', 'predictions', f9('resnet'), 'predicted', one);
+  const f6 = { experiment: 'Fig 6 synchronous HEAR, job B nodes', setting: 'int, GCC 4.8.5, 20 ranks' };
+  cell('p6_pred', 'predictions', f6, 'predicted', one);
+  cell('p6_meas', 'predictions', f6, 'measured', one);
 })();
 
 /* Tables */
@@ -1022,6 +1045,21 @@ dash.draw('async_chart', (el) => {
   const data = items.map(([label, v0, v1, b]) => ({ label, bars: [bar('Intel MPI default', get(v0, b), HR.col(1))].concat(v1 ? [bar('with progress threads', get(v1, b), HR.col(2))] : []) }));
   const max = d3.max(rows, (r) => r.pct_of_native) || 100;
   HR.hbars(el, { rows: data, domain: [0, Math.max(110, max * 1.05)], tickFormat: (v) => v + '%', refs: [{ x: 100 }], aria: 'Throughput as a percentage of native for native MPI, synchronous HEAR and pipelined HEAR, with and without Intel MPI progress threads' });
+});
+
+dash.draw('dnnb_chart', (el) => {
+  if (!HR.rowsOk('dnn')) return HR.placeholder(el, 'dnn');
+  const rows = dash.data('dnn').data.filter((r) => r.source === 'Ours' && r.run === 'job B');
+  if (!rows.length) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'hr-ph'; p.textContent = 'Job B has not run yet.'; el.append(p); return; }
+  const series = [['none: native MPI chunked like HEAR', 'Native MPI chunked like HEAR, no encryption', HR.MUTED],
+    ['GCC 4.8.5', 'Pipelined HEAR, GCC 4.8.5', HR.col(1)], ['GCC 9.3', 'Pipelined HEAR, GCC 9.3', HR.col(2)], ['clang 9', 'Pipelined HEAR, clang 9', HR.col(4)],
+    ['GCC 9.3, synchronous', 'Synchronous HEAR, GCC 9.3', HR.col(5)], ['clang 9, synchronous', 'Synchronous HEAR, clang 9', HR.col(6)]];
+  const data = ['ResNet-152', 'DLRM', 'CosmoFlow'].map((m) => ({
+    label: m,
+    bars: series.map(([b, key, color]) => { const r = rows.find((q) => q.model === m && q.build === b); return { key, value: r ? r.hear_pct : null, color, text: r ? d3.format('.1f')(r.hear_pct) + '%' : '—' }; }),
+  }));
+  const max = d3.max(rows, (r) => r.hear_pct) || 100;
+  HR.hbars(el, { rows: data, domain: [0, Math.max(120, max * 1.05)], tickFormat: (v) => v + '%', refs: [{ x: 100 }], aria: 'Job B, one node, 20 ranks: training iteration time as a percentage of native for chunked native MPI, pipelined HEAR built with three compilers, and synchronous HEAR' });
 });
 
 dash.draw('dnn_chart', (el) => {

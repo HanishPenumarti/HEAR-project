@@ -1,0 +1,60 @@
+== 2026-11-20 12:11:01 job 31125.master.local on compute00.local: 20 ranks
+compute00.local: no_turbo=0 Thread(s) per core: 2 Model name: Intel(R) Xeon(R) CPU E5-2630 v4 @ 2.20GHz 
+== Fig 9 at 20 ranks: native, chunked native, three libhear builds, synchronous HEAR (ResNet: 5+10 iterations)
+12:11:42 rc=0 cosmoflow.baseline.20.log                                  
+12:12:23 rc=0 cosmoflow.chunked.20.log                                   
+12:13:27 rc=0 cosmoflow.hear-gcc48.20.log                                
+12:14:24 rc=0 cosmoflow.hear-gcc9.20.log                                 
+12:15:08 rc=0 cosmoflow.hear-clang.20.log                                
+12:16:05 rc=0 cosmoflow.sync-gcc9.20.log                                 
+12:16:48 rc=0 cosmoflow.sync-clang.20.log                                
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.267244 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.265839 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.289375 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.410456 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.368920 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.288039 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.375755 s.
+12:16:51 rc=0 dlrm.baseline.20.log                                       
+12:16:54 rc=0 dlrm.chunked.20.log                                        
+12:17:01 rc=0 dlrm.hear-gcc48.20.log                                     
+12:17:07 rc=0 dlrm.hear-gcc9.20.log                                      
+12:17:10 rc=0 dlrm.hear-clang.20.log                                     
+12:17:16 rc=0 dlrm.sync-gcc9.20.log                                      
+12:17:19 rc=0 dlrm.sync-clang.20.log                                     
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.009802 s
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.010067 s
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.013368 s
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.032362 s
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.026141 s
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.013120 s
+MoEs: Rank = 0, world_size = 20, global batch = 2048, DLRM runtime per iteration = 0.025848 s
+12:17:32 rc=0 resnet.baseline.20.log                                     
+12:17:44 rc=0 resnet.chunked.20.log                                      
+12:18:26 rc=0 resnet.hear-gcc48.20.log                                   
+12:18:59 rc=0 resnet.hear-gcc9.20.log                                    
+12:19:16 rc=0 resnet.hear-clang.20.log                                   
+12:19:48 rc=0 resnet.sync-gcc9.20.log                                    
+12:20:05 rc=0 resnet.sync-clang.20.log                                   
+ResNet-152 with pure data parallelism runtime for each iteration = 0.756223 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 0.768703 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 1.104877 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 2.708383 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 2.158499 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 1.031657 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 2.054474 s. 
+== 16 MiB float Allreduce with each build (sync and 1 MiB pipelined), 20 ranks
+12:20:13 rc=0 float.baseline.20.log                                      16777216            24908.38          24576.35          25415.09         300
+12:20:22 rc=0 float.chunked.20.log                                       16777216            25850.77          25702.68          25961.81         300
+12:21:10 rc=0 float.sync-build.20.log                                    16777216           142037.28         141108.49         145736.12         300
+12:21:58 rc=0 float.pipe-build.20.log                                    16777216           151948.04         151785.74         152202.47         300
+12:22:34 rc=0 float.sync-build_gcc9.20.log                               16777216            99705.36          98551.02         103516.96         300
+12:23:09 rc=0 float.pipe-build_gcc9.20.log                               16777216           111624.76         111467.46         111865.92         300
+12:23:24 rc=0 float.sync-build_clang.20.log                              16777216            41821.84          41216.69          43305.29         300
+12:23:39 rc=0 float.pipe-build_clang.20.log                              16777216            45855.48          45717.30          46036.48         300
+== Fig 6 on these nodes: 16 MiB int Allreduce, GCC 4.8.5 build, 20 ranks
+12:23:47 rc=0 int.baseline.20.log                                        16777216            24920.76          24551.18          25313.43         300
+12:23:56 rc=0 int.chunked.20.log                                         16777216            25287.14          25189.80          25369.67         300
+12:24:09 rc=0 int.sync-build.20.log                                      16777216            40550.66          39810.35          41572.45         300
+12:24:24 rc=0 int.pipe-build.20.log                                      16777216            43303.76          43204.34          43405.11         300
+== 2026-11-20 12:24:24 perf_clang done
