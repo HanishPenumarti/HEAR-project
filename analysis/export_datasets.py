@@ -193,17 +193,32 @@ write("scaling", sc)
 
 # ---- Fig 9 DNN proxies -----------------------------------------------------------------------
 MODEL = {"resnet": "ResNet-152", "dlrm": "DLRM", "cosmoflow": "CosmoFlow", "gpt3": "GPT-3"}
-BUILD = {"clang13": "clang 13", "gcc9": "GCC 9.3", "gcc48": "GCC 4.8.5", "icc": "Intel icpc 18",
+BUILD = {"clang13": "clang 13", "gcc9": "GCC 9.3", "gcc48": "GCC 4.8.5", "icc": "Intel icpc 18", "clang": "clang 9", "build_clang": "clang 9",
          "build": "GCC 4.8.5", "build_gcc9": "GCC 9.3", "build_icc": "Intel icpc 18", "paper": "clang 13"}
 PRIMARY_BUILD = "GCC 9.3"      # our libhear build for the float path (best vectorizer we have)
 dn = []
 for src in ("paper", "ours"):
     for d in R["fig9"].get(src) or []:
         dn.append({"source": SRC[src], "model": MODEL[d["model"]], "nranks": d["nranks"],
+                   "run": {"paper": "paper", "P2-P3": "jobs P2-P3", "B": "job B"}.get(d.get("run"), d.get("run")),
                    "build": BUILD.get(d["build"], d["build"]),
                    "native_s": r3(d["baseline_s"], 4), "hear_s": r3(d["hear_s"], 4),
                    "hear_pct": round(d["ratio_pct"], 1)})
 write("dnn", dn)
+
+# ---- predict-then-check rows (analysis/predict.py) -----------------------------------------------
+pj = DATA / "predictions.json"
+PRED = json.loads(pj.read_text(encoding="utf-8")) if pj.exists() else {"rows": [], "calibration": {}}
+write("predictions", [{**row, "id": i} for i, row in enumerate(PRED["rows"])])
+
+# ---- security investigation -----------------------------------------------------------------------
+sec_chk = [{"check": f"Authors' code, plaintexts {s['start']}-{s['end'] - 1}", "build": s["build"],
+            "fingerprint": s["md5"], "max_count": s["max_count"], "keys_at_max": s["keys_at_max"]}
+           for s in R.get("security_slices", [])]
+nj = DATA / "ours" / "security_numpy.json"
+for row in (json.loads(nj.read_text(encoding="utf-8")) if nj.exists() else []):
+    sec_chk.append(row)
+write("security_check", sec_chk)
 
 # ---- compiler sensitivity of libhear's AES-NI routines (8 MiB buffers, one core) -----------
 CV = {("int", "aesni"): "int · hand-tuned SSE2", ("int", "aesni_unroll"): "int · compiler-vectorized",

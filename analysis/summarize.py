@@ -190,14 +190,18 @@ for src in ("paper", "ours"):
     df = load(src, "dnn")
     if df.empty:
         continue
+    if "run" not in df:
+        df["run"] = "paper" if src == "paper" else "P2-P3"
     out = []
-    for (model, n), g in df.groupby(["model", "nranks"]):
+    # each run is compared with the native baseline measured in the same run
+    for (model, n, run), g in df.groupby(["model", "nranks", "run"]):
         b = g[g["mode"] == "baseline"]["time_per_iteration"]
-        # paper logs: mode "hear"; ours: "hear-<build>" (gcc48, gcc9, icc, ...)
+        # paper logs: mode "hear"; ours: "hear-<build>" (gcc48, gcc9, icc, clang, ...)
         for mode in sorted(m for m in g["mode"].unique() if m.startswith("hear")):
             h = g[g["mode"] == mode]["time_per_iteration"]
             if len(b) and len(h):
-                out.append({"model": model, "nranks": int(n), "build": mode.partition("-")[2] or "clang13",
+                out.append({"model": model, "nranks": int(n), "run": run,
+                            "build": mode.partition("-")[2] or "clang13",
                             "baseline_s": b.mean(), "hear_s": h.mean(), "ratio_pct": h.mean() / b.mean() * 100})
     f9[src] = out
 res["fig9"] = f9
@@ -218,6 +222,28 @@ if not cc.empty:
                 rows.append(pr)
             pr[d["mode"]] = d["at_8MiB"]
     res["compilers"] = rows
+
+# ---------------- job B: 16 MiB float Allreduce per build (ours) ---------------------------
+fb = load("ours", "float_b")
+if not fb.empty:
+    out = []
+    for n, g in fb.groupby("nranks"):
+        base = g[g["mode"] == "baseline"]["avg_tput"].mean()
+        for mode, h in g.groupby("mode"):
+            if mode != "baseline":
+                kind, _, build = mode.partition("-")
+                out.append({"nranks": int(n), "variant": kind, "build": build,
+                            "pct_of_native": h["avg_tput"].mean() / base * 100,
+                            "avg_lat_us": h["avg_lat"].mean()})
+    res["float_b"] = out
+
+# ---------------- contention (ours) and security slices --------------------------------------
+ct = load("ours", "contention")
+if not ct.empty:
+    res["contention"] = ct.drop(columns=["source"]).to_dict("records")
+ss = load("ours", "security_slices")
+if not ss.empty:
+    res["security_slices"] = ss.drop(columns=["source"]).to_dict("records")
 
 # ---------------- diagnostic: background progress (ours only) ------------------------------
 ad = load("ours", "async_diag")
