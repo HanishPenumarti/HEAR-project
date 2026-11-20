@@ -1,0 +1,87 @@
+== 2026-11-20 11:39:24 job 31122.master.local on compute00.local no_turbo=0
+Thread(s) per core:    2
+Socket(s):             2
+Model name:            Intel(R) Xeon(R) CPU E5-2630 v4 @ 2.20GHz
+CPU MHz:               1200.203
+NUMA node0 CPU(s):     0-9,20-29
+NUMA node1 CPU(s):     10-19,30-39
+physical cores used for pinning (20): 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
+== 1. single-core AES-NI speed per compiler (core 0)
+build int aesni items=65536 encryption=6.02137 decryption=10.3924 
+build int aesni items=2097152 encryption=10.5108 decryption=17.3461 
+build int aesni_unroll items=65536 encryption=0.96326 decryption=1.25038 
+build int aesni_unroll items=2097152 encryption=0.968853 decryption=1.29075 
+build float aesni_unroll items=65536 encryption=0.311518 decryption=0.524008 
+build float aesni_unroll items=2097152 encryption=0.317889 decryption=0.522735 
+build_gcc9 int aesni items=65536 encryption=5.92607 decryption=11.2579 
+build_gcc9 int aesni items=2097152 encryption=9.50843 decryption=17.8122 
+build_gcc9 int aesni_unroll items=65536 encryption=2.04383 decryption=4.08833 
+build_gcc9 int aesni_unroll items=2097152 encryption=2.04906 decryption=4.09189 
+build_gcc9 float aesni_unroll items=65536 encryption=0.558015 decryption=0.684542 
+build_gcc9 float aesni_unroll items=2097152 encryption=0.599328 decryption=0.682026 
+build_icc int aesni items=65536 encryption=5.97172 decryption=11.5186 
+build_icc int aesni items=2097152 encryption=9.96923 decryption=19.4491 
+build_icc int aesni_unroll items=65536 encryption=1.06497 decryption=1.52224 
+build_icc int aesni_unroll items=2097152 encryption=1.06291 decryption=1.5124 
+build_icc float aesni_unroll items=65536 encryption=0.320996 decryption=0.43954 
+build_icc float aesni_unroll items=2097152 encryption=0.331039 decryption=0.439552 
+build_clang int aesni items=65536 encryption=5.81471 decryption=12.1075 
+build_clang int aesni items=2097152 encryption=12.6438 decryption=18.2089 
+build_clang int aesni_unroll items=65536 encryption=1.09927 decryption=1.76097 
+build_clang int aesni_unroll items=2097152 encryption=1.28225 decryption=1.75667 
+build_clang float aesni_unroll items=65536 encryption=2.50625 decryption=4.09235 
+build_clang float aesni_unroll items=2097152 encryption=4.30124 decryption=4.09151 
+== 2. DCHECK (memcmp vs plain MPI) with the clang libhear, pipelined, int sum, 20 ranks
+dcheck_clang rc=0 sizes=23
+== 3. security slices: authors' code, 3 slices x every build, one process per core
+-- slice [0,512): md5 of the per-ciphertext max counts, per build
+clang9_fastmath      c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+clang9_nofastmath    c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+gcc48_fastmath       c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+gcc48_nofastmath     c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+gcc48_O0             c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+gcc9_fastmath        c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+icc_fastmath         c9b18ddb4e44  max count 1: 2097024 ciphertexts;max count 2: 128 ciphertexts;
+-- slice [4194304,4194816): md5 of the per-ciphertext max counts, per build
+clang9_fastmath      8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+clang9_nofastmath    8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+gcc48_fastmath       8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+gcc48_nofastmath     8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+gcc48_O0             8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+gcc9_fastmath        8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+icc_fastmath         8bf59c0ba17e  max count 1: 1048448 ciphertexts;max count 2: 1048704 ciphertexts;
+-- slice [8388096,8388608): md5 of the per-ciphertext max counts, per build
+clang9_fastmath      f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+clang9_nofastmath    f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+gcc48_fastmath       f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+gcc48_nofastmath     f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+gcc48_O0             f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+gcc9_fastmath        f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+icc_fastmath         f509b2437bb5  max count 1: 2080806 ciphertexts;max count 2: 16346 ciphertexts;
+== 4. encryption speed with k cores encrypting 16 MiB at once (spread evenly over the node)
+contention build int aesni k=1 enc_per_core=6.525 dec_per_core=16.65
+contention build int aesni k=2 enc_per_core=6.652 dec_per_core=17.17
+contention build int aesni k=4 enc_per_core=4.589 dec_per_core=8.636
+contention build int aesni k=10 enc_per_core=3.287 dec_per_core=5.338
+contention build int aesni k=20 enc_per_core=1.786 dec_per_core=2.741
+contention build float aesni_unroll k=1 enc_per_core=0.3122 dec_per_core=0.5229
+contention build float aesni_unroll k=2 enc_per_core=0.3106 dec_per_core=0.523
+contention build float aesni_unroll k=4 enc_per_core=0.294 dec_per_core=0.4961
+contention build float aesni_unroll k=10 enc_per_core=0.2604 dec_per_core=0.4369
+contention build float aesni_unroll k=20 enc_per_core=0.238 dec_per_core=0.3997
+contention build_gcc9 float aesni_unroll k=1 enc_per_core=0.5277 dec_per_core=0.66
+contention build_gcc9 float aesni_unroll k=2 enc_per_core=0.5823 dec_per_core=0.6754
+contention build_gcc9 float aesni_unroll k=4 enc_per_core=0.5471 dec_per_core=0.6428
+contention build_gcc9 float aesni_unroll k=10 enc_per_core=0.4878 dec_per_core=0.574
+contention build_gcc9 float aesni_unroll k=20 enc_per_core=0.4439 dec_per_core=0.5196
+contention build_clang float aesni_unroll k=1 enc_per_core=3.678 dec_per_core=3.865
+contention build_clang float aesni_unroll k=2 enc_per_core=3.707 dec_per_core=4.036
+contention build_clang float aesni_unroll k=4 enc_per_core=3.227 dec_per_core=3.679
+contention build_clang float aesni_unroll k=10 enc_per_core=2.781 dec_per_core=3.214
+contention build_clang float aesni_unroll k=20 enc_per_core=1.757 dec_per_core=2.593
+contention build_clang int aesni k=1 enc_per_core=6.756 dec_per_core=18.21
+contention build_clang int aesni k=2 enc_per_core=6.106 dec_per_core=15.95
+contention build_clang int aesni k=4 enc_per_core=4.502 dec_per_core=9.334
+contention build_clang int aesni k=10 enc_per_core=3.339 dec_per_core=5.569
+contention build_clang int aesni k=20 enc_per_core=1.789 dec_per_core=2.778
+== 2026-11-20 11:46:28 done

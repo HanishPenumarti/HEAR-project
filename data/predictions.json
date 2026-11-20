@@ -1,0 +1,575 @@
+{
+ "calibration": {
+  "r_paper_over_ours": 1.407,
+  "ratios": [
+   1.397,
+   1.438,
+   1.394,
+   1.367,
+   1.409,
+   1.436
+  ],
+  "implied_paper_clock_GHz": 3.1,
+  "hear_per_call_us_paper": 0.205,
+  "turbo_factor": 1.404,
+  "turbo_ratios": [
+   1.361,
+   1.403,
+   1.41,
+   1.408,
+   1.406,
+   1.408,
+   1.413,
+   1.406,
+   1.408,
+   1.408,
+   1.411,
+   1.408
+  ],
+  "gradient_GB_per_iteration": {
+   "resnet": 0.24077,
+   "cosmoflow": 0.02302,
+   "dlrm": 0.00311
+  }
+ },
+ "dnn_fit": {
+  "resnet": {
+   "a": 69.26,
+   "b": 17.222,
+   "G_GB_per_iteration": 2.5066,
+   "G_over_gradient": 10.4
+  },
+  "cosmoflow": {
+   "a": 124.59,
+   "b": 12.391,
+   "G_GB_per_iteration": 0.15,
+   "G_over_gradient": 6.5
+  },
+  "dlrm": {
+   "a": 120.4,
+   "b": 15.906,
+   "G_GB_per_iteration": 0.0447,
+   "G_over_gradient": 14.4
+  }
+ },
+ "crypto_cost_s_per_GB": {
+  "build": 6.704,
+  "build_gcc9": 4.177,
+  "build_clang": 0.955
+ },
+ "crypto_s_per_16MiB_k20": {
+  "build/float": 0.11247,
+  "build/int": 0.01551,
+  "build_gcc9/float": 0.07008,
+  "build_clang/float": 0.01602,
+  "build_clang/int": 0.01542
+ },
+ "rows": [
+  {
+   "experiment": "Fig 4 latency overhead",
+   "setting": "AES-NI PRF",
+   "model": "paper's crypto cycles × r ÷ our comm cycles",
+   "unit": "%",
+   "predicted": 9.553,
+   "measured": 11.129,
+   "error": -1.6,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 4 latency overhead",
+   "setting": "SHA1 PRF",
+   "model": "paper's crypto cycles × r ÷ our comm cycles",
+   "unit": "%",
+   "predicted": 89.933,
+   "measured": 96.537,
+   "error": -6.6,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "paper, 4 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 6.879,
+   "measured": 7.886,
+   "error": -1.0,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "paper, 8 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 6.193,
+   "measured": 7.251,
+   "error": -1.1,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "ours, 2 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 15.342,
+   "measured": 15.691,
+   "error": -0.3,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "ours, 4 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 9.744,
+   "measured": 11.486,
+   "error": -1.7,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "ours, 8 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 8.687,
+   "measured": 7.982,
+   "error": 0.7,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "ours, 20 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 7.957,
+   "measured": 8.138,
+   "error": -0.2,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "ours, 40 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 1.25,
+   "measured": -9.191,
+   "error": 10.4,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 8 latency overhead",
+   "setting": "ours, 80 ranks",
+   "model": "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
+   "unit": "%",
+   "predicted": 0.611,
+   "measured": -4.86,
+   "error": 5.5,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Calibration",
+   "setting": "r (paper ÷ ours, SHA1) vs our Turbo-on ÷ Turbo-off speed",
+   "model": "r is the clock difference: Turbo Boost (3.1 GHz) against our fixed 2.2 GHz",
+   "unit": "×",
+   "predicted": 1.407,
+   "measured": 1.404,
+   "error": 0.2,
+   "error_unit": "%",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 5 single-core speed",
+   "setting": "clang 9, int aesni_unroll, encryption, 8 MiB, Turbo node",
+   "model": "paper's clang-13 speed ÷ r × Turbo factor",
+   "unit": "GB/s",
+   "predicted": 5.189,
+   "measured": 1.282,
+   "error": 304.7,
+   "error_unit": "%",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 5 single-core speed",
+   "setting": "clang 9, int aesni_unroll, decryption, 8 MiB, Turbo node",
+   "model": "paper's clang-13 speed ÷ r × Turbo factor",
+   "unit": "GB/s",
+   "predicted": 11.668,
+   "measured": 1.757,
+   "error": 564.2,
+   "error_unit": "%",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 5 single-core speed",
+   "setting": "clang 9, float aesni_unroll, encryption, 8 MiB, Turbo node",
+   "model": "paper's clang-13 speed ÷ r × Turbo factor",
+   "unit": "GB/s",
+   "predicted": 4.579,
+   "measured": 4.301,
+   "error": 6.5,
+   "error_unit": "%",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 5 single-core speed",
+   "setting": "clang 9, float aesni_unroll, decryption, 8 MiB, Turbo node",
+   "model": "paper's clang-13 speed ÷ r × Turbo factor",
+   "unit": "GB/s",
+   "predicted": 3.951,
+   "measured": 4.092,
+   "error": -3.4,
+   "error_unit": "%",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 5 single-core speed",
+   "setting": "clang 9, int aesni, encryption, 8 MiB, Turbo node",
+   "model": "paper's clang-13 speed ÷ r × Turbo factor",
+   "unit": "GB/s",
+   "predicted": 12.274,
+   "measured": 12.644,
+   "error": -2.9,
+   "error_unit": "%",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 5 single-core speed",
+   "setting": "clang 9, int aesni, decryption, 8 MiB, Turbo node",
+   "model": "paper's clang-13 speed ÷ r × Turbo factor",
+   "unit": "GB/s",
+   "predicted": 18.703,
+   "measured": 18.209,
+   "error": 2.7,
+   "error_unit": "%",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 6/7 synchronous HEAR",
+   "setting": "40 ranks (20/node)",
+   "model": "T_native + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 93.8,
+   "measured": 88.895,
+   "error": 4.9,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 pipelined HEAR vs chunked MPI",
+   "setting": "40 ranks, 256 KiB blocks",
+   "model": "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 94.774,
+   "measured": 98.642,
+   "error": -3.9,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 pipelined HEAR vs chunked MPI",
+   "setting": "40 ranks, 1024 KiB blocks",
+   "model": "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 89.983,
+   "measured": 69.05,
+   "error": 20.9,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 pipelined HEAR vs chunked MPI",
+   "setting": "40 ranks, 4096 KiB blocks",
+   "model": "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 90.441,
+   "measured": 71.808,
+   "error": 18.6,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 synchronous HEAR",
+   "setting": "80 ranks (20/node)",
+   "model": "T_native + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 94.817,
+   "measured": 102.306,
+   "error": -7.5,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 pipelined HEAR vs chunked MPI",
+   "setting": "80 ranks, 256 KiB blocks",
+   "model": "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 95.343,
+   "measured": 104.374,
+   "error": -9.0,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 pipelined HEAR vs chunked MPI",
+   "setting": "80 ranks, 1024 KiB blocks",
+   "model": "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 91.821,
+   "measured": 75.914,
+   "error": 15.9,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 6/7 pipelined HEAR vs chunked MPI",
+   "setting": "80 ranks, 4096 KiB blocks",
+   "model": "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed",
+   "unit": "%",
+   "predicted": 92.502,
+   "measured": 76.35,
+   "error": 16.2,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 80 ranks, clang 9 build",
+   "model": "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
+   "unit": "%",
+   "predicted": 85.707,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 40 ranks, clang 9 build",
+   "model": "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+   "unit": "%",
+   "predicted": 89.866,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 40 ranks, GCC 4.8.5 build",
+   "model": "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+   "unit": "%",
+   "predicted": 221.908,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 80 ranks, clang 9 build",
+   "model": "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
+   "unit": "%",
+   "predicted": 136.423,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 40 ranks, clang 9 build",
+   "model": "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+   "unit": "%",
+   "predicted": 120.121,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 40 ranks, GCC 4.8.5 build",
+   "model": "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+   "unit": "%",
+   "predicted": 188.786,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 80 ranks, clang 9 build",
+   "model": "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
+   "unit": "%",
+   "predicted": 135.586,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 40 ranks, clang 9 build",
+   "model": "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+   "unit": "%",
+   "predicted": 123.957,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 40 ranks, GCC 4.8.5 build",
+   "model": "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+   "unit": "%",
+   "predicted": 196.975,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 80 ranks, GCC 4.8.5 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 111.089,
+   "measured": 184.709,
+   "error": -73.6,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 80 ranks, GCC 9.3 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 106.91,
+   "measured": 141.203,
+   "error": -34.3,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 40 ranks, GCC 9.3 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 109.216,
+   "measured": 163.883,
+   "error": -54.7,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "resnet, 40 ranks, clang 9 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 102.107,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 80 ranks, GCC 4.8.5 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 112.746,
+   "measured": 207.655,
+   "error": -94.9,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 80 ranks, GCC 9.3 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 107.943,
+   "measured": 176.352,
+   "error": -68.4,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 40 ranks, GCC 9.3 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 107.657,
+   "measured": 158.612,
+   "error": -51.0,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "cosmoflow, 40 ranks, clang 9 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 101.75,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 80 ranks, GCC 4.8.5 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 107.417,
+   "measured": 227.028,
+   "error": -119.6,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 80 ranks, GCC 9.3 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 104.622,
+   "measured": 186.845,
+   "error": -82.2,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 40 ranks, GCC 9.3 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 103.691,
+   "measured": 164.888,
+   "error": -61.2,
+   "error_unit": "points",
+   "kind": "model check"
+  },
+  {
+   "experiment": "Fig 9 training overhead",
+   "setting": "dlrm, 40 ranks, clang 9 build (encryption only)",
+   "model": "100% + gradient bytes × contended float crypto cost ÷ T_native",
+   "unit": "%",
+   "predicted": 100.844,
+   "measured": null,
+   "error": null,
+   "error_unit": "points",
+   "kind": "prediction"
+  }
+ ]
+}

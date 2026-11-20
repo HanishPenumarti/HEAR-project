@@ -196,12 +196,13 @@ for src in ("paper", "ours"):
     # each run is compared with the native baseline measured in the same run
     for (model, n, run), g in df.groupby(["model", "nranks", "run"]):
         b = g[g["mode"] == "baseline"]["time_per_iteration"]
-        # paper logs: mode "hear"; ours: "hear-<build>" (gcc48, gcc9, icc, clang, ...)
-        for mode in sorted(m for m in g["mode"].unique() if m.startswith("hear")):
+        # paper logs: mode "hear"; ours: "hear-<build>" (gcc48, gcc9, icc, clang, ...), plus the
+        # job B controls "chunked" (native, chunked like HEAR) and "sync-<build>" (non-pipelined)
+        for mode in sorted(m for m in g["mode"].unique() if m.startswith(("hear", "sync-")) or m == "chunked"):
             h = g[g["mode"] == mode]["time_per_iteration"]
             if len(b) and len(h):
                 out.append({"model": model, "nranks": int(n), "run": run,
-                            "build": mode.partition("-")[2] or "clang13",
+                            "build": mode if mode == "chunked" or mode.startswith("sync-") else (mode.partition("-")[2] or "clang13"),
                             "baseline_s": b.mean(), "hear_s": h.mean(), "ratio_pct": h.mean() / b.mean() * 100})
     f9[src] = out
 res["fig9"] = f9
@@ -211,8 +212,10 @@ cc = load("ours", "compilers")
 if not cc.empty:
     rows = []
     cc = cc[cc["items"] == 2097152]
-    for (b, dt, fn), g in cc.groupby(["build", "dtype", "func"]):
-        rows.append({"build": b, "dtype": dt, "func": fn,
+    if "turbo" not in cc:
+        cc["turbo"] = "off"
+    for (b, dt, fn, tb), g in cc.groupby(["build", "dtype", "func", "turbo"]):
+        rows.append({"build": b, "dtype": dt, "func": fn, "turbo": tb,
                      "encryption": g["encryption"].mean(), "decryption": g["decryption"].mean()})
     for d in res["fig5"].get("paper", []):
         if (d["dtype"], d["func"]) in {(r["dtype"], r["func"]) for r in rows} and d["mode"] in ("encryption", "decryption"):
@@ -227,14 +230,17 @@ if not cc.empty:
 fb = load("ours", "float_b")
 if not fb.empty:
     out = []
-    for n, g in fb.groupby("nranks"):
-        base = g[g["mode"] == "baseline"]["avg_tput"].mean()
+    if "dtype" not in fb:
+        fb["dtype"] = "float"
+    for (dt, n), g in fb.groupby(["dtype", "nranks"]):
+        b = g[g["mode"] == "baseline"]
+        base, base_lat = b["avg_tput"].mean(), b["avg_lat"].mean()
         for mode, h in g.groupby("mode"):
             if mode != "baseline":
                 kind, _, build = mode.partition("-")
-                out.append({"nranks": int(n), "variant": kind, "build": build,
+                out.append({"dtype": dt, "nranks": int(n), "variant": kind, "build": build,
                             "pct_of_native": h["avg_tput"].mean() / base * 100,
-                            "avg_lat_us": h["avg_lat"].mean()})
+                            "avg_lat_us": h["avg_lat"].mean(), "native_lat_us": base_lat})
     res["float_b"] = out
 
 # ---------------- contention (ours) and security slices --------------------------------------

@@ -7,7 +7,7 @@ per-key maximum count over all j, divided by 2^23. HFloat::encrypt reduces to:
     noise = float32 with exponent field 127 and mantissa field (n << SHIFT), SHIFT = 2
     key   = (bits(float32(noise * x)) & 0x7FFFFF) >> SHIFT
 Usage:
-  python security_check.py slice <start> <end> <csv>   # compare with the C++ slice output
+  python security_check.py slice <start> <end> <csv> [out.json]   # compare with the C++ slice output
   python security_check.py sample [shift]               # per-plaintext max counts over a spread of j
 """
 import sys
@@ -30,7 +30,7 @@ def counts_for(j, shift=2):
     return np.bincount(k, minlength=(0x7FFFFF >> shift) + 1)
 
 
-def slice_check(start, end, csv):
+def slice_check(start, end, csv, out=None):
     best = np.zeros(N, dtype=np.int64)
     best_j = np.zeros(N, dtype=np.int64)
     for j in range(start, end):
@@ -44,6 +44,13 @@ def slice_check(start, end, csv):
     hist = {int(v): int((best == v).sum()) for v in np.unique(best)}
     print(f"slice [{start},{end}): numpy max-count histogram {hist}; "
           f"identical to C++ max counts: {same_max}; identical argmax j: {same_j}")
+    if out:
+        import json
+        top = max(hist)
+        row = {"check": f"Authors' code, plaintexts {start}-{end - 1}", "build": "numpy (independent)",
+               "fingerprint": "same as C++" if same_max and same_j else "differs from C++",
+               "max_count": top, "keys_at_max": hist[top]}
+        open(out, "w", encoding="utf-8").write(json.dumps([row], indent=1))
 
 
 def sample(shift=2):
@@ -65,6 +72,6 @@ def sample(shift=2):
 
 if __name__ == "__main__":
     if sys.argv[1] == "slice":
-        slice_check(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+        slice_check(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else None)
     else:
         sample(int(sys.argv[2]) if len(sys.argv) > 2 else 2)

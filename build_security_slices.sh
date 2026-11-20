@@ -5,10 +5,12 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 . /opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin/mpivars.sh
 set -euo pipefail
 OUT="$ROOT/build_seccheck"; mkdir -p "$OUT"
+ONLY="${1:-}"   # optional: build only variants whose name contains this
 SRC=("$ROOT/control/security_slice.cpp" "$ROOT/libhear/src/hfloat.cpp")
 INC="-I$ROOT/libhear/include"
 build() {   # build <name> <wrapper command...> -- <flags...>
     local name=$1; shift
+    [ -n "$ONLY" ] && [[ "$name" != *"$ONLY"* ]] && return 0
     "$@" -std=c++11 $INC "${SRC[@]}" -o "$OUT/$name" && echo "built $name"
 }
 build gcc48_fastmath   mpicxx -O3 -ffast-math -march=native

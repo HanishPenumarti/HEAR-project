@@ -59,6 +59,8 @@
 .hr-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; gap: 4px; }
 .hr-tile .hr-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.15; }
 .hr-tile .hr-small { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.hr-list { margin: 0; padding-left: 1.2em; display: grid; gap: var(--cds-gap-sm); max-width: 72ch; line-height: 1.55; }
+.hr-list b { font-weight: var(--cds-font-weight-medium); }
 .hr-notes { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: grid; gap: var(--cds-gap-sm); }
 .hr-notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 72ch; }
 @media print { .hr-sec { break-before: auto; } .hr details { display: block; } }
@@ -68,7 +70,7 @@
   <header class="hr-head" id="top">
     <div class="hr-eyebrow">SC ’23 · Chrapek, Khalilov, Hoefler · reproduction</div>
     <h1 id="title">HEAR, reproduced on a 4-node InfiniBand cluster</h1>
-    <p class="hr-lede" id="summary"><b data-draw="sum_exact" data-source="verdicts" data-field="exact" data-row="0">—</b> of the <b data-draw="sum_total" data-source="verdicts" data-field="total" data-row="0">—</b> results match the paper exactly, <b data-draw="sum_repro" data-source="verdicts" data-field="reproduced" data-row="0">—</b> more reproduce its trend, and <b data-draw="sum_part" data-source="verdicts" data-field="partial" data-row="0">—</b> reproduce only in part on our hardware.</p>
+    <p class="hr-lede" id="summary">Of the <b data-draw="sum_total" data-source="verdicts" data-field="total" data-row="0">—</b> results, <b data-draw="sum_exact" data-source="verdicts" data-field="exact" data-row="0">—</b> match the paper exactly. In <b data-draw="sum_holds" data-source="verdicts" data-field="holds" data-row="0">—</b> more the paper’s claim holds and our different numbers follow from the hardware by a stated model, <b data-draw="sum_part" data-source="verdicts" data-field="partial" data-row="0">—</b> hold only in part, and <b data-draw="sum_not" data-source="verdicts" data-field="not_reproduced" data-row="0">—</b> did not reproduce.</p>
     <p class="hr-meta">Paper numbers are recomputed from the authors’ own raw logs with the same formulas as ours, so each pair compares like with like. Our runs used at most 4 nodes; the paper’s GPT-3 run (48 nodes) is out of scope.</p>
   </header>
 
@@ -132,6 +134,23 @@
         <tbody data-draw="sec_rows"></tbody>
       </table>
     </div>
+    <h3 id="security-why">Why the numbers differ: the published program cannot produce the paper’s values</h3>
+    <ul class="hr-list">
+      <li><b>It is not our build.</b> The authors’ code, built <b data-draw="sec_builds" data-source="sec_summary" data-field="builds" data-row="0">—</b> different ways (GCC 4.8.5 with and without <code>-ffast-math</code> and at <code>-O0</code>, GCC 9.3, Intel icpc 18, clang 9 with and without <code>-ffast-math</code>), gives byte-identical output on every slice we tested: <b data-draw="sec_identical" data-source="sec_summary" data-field="identical_slices" data-row="0">—</b> of <b data-draw="sec_slices" data-source="sec_summary" data-field="slices" data-row="0">—</b> slices.</li>
+      <li><b>It is not our hardware.</b> An independent numpy reimplementation, using plain IEEE float32 arithmetic, gives the same counts.</li>
+      <li><b>It cannot reach 3.</b> The code multiplies the plaintext by a noise value with one float multiply and keeps the top 21 mantissa bits. Neighbouring noise values move the 23-bit product by 2 to 8 units, so at most two of them can share a 4-unit ciphertext bucket. No correctly rounded build can count 3, the paper’s maximum.</li>
+      <li><b>The paper’s program isn’t public.</b> In the libhear history the parser was committed on 19 April 2023, but <code>security.cpp</code> only appears on 25 June 2023, after the paper’s numbers were produced. The code that generated them was never committed.</li>
+    </ul>
+    <p>The security claim itself survives: in the published code an adversary gains at most a factor of 2 over guessing uniformly at random, smaller than the factor of 3 the paper reports.</p>
+    <details>
+      <summary>Slice-by-slice comparison</summary>
+      <div class="hr-scroll">
+        <table data-source="security_check" data-row-key="check,build">
+          <thead><tr><th data-field="check">Check</th><th data-field="build">Build</th><th data-field="fingerprint">Output fingerprint (md5)</th><th data-field="max_count" class="hr-num">Max count</th><th data-field="keys_at_max" class="hr-num">Ciphertexts at max</th></tr></thead>
+          <tbody data-draw="secchk_rows"></tbody>
+        </table>
+      </div>
+    </details>
   </section>
 
   <section class="hr-sec" id="correctness">
@@ -161,7 +180,7 @@
     <figure class="hr-fig" data-source="compilers" id="compilers">
       <h3>The compiler decides the speed of the “compiler-vectorized” routines</h3>
       <p>libhear’s hand-tuned integer routine runs at the same speed whichever compiler builds it. Its other two AES-NI routines, including the one libhear uses for every <code>MPI_FLOAT</code> Allreduce, are plain C++ that only becomes SIMD if the compiler vectorizes it. The paper used clang 13; none of the three compilers on our cluster get close.</p>
-      <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper, clang 13</span><span><i class="hr-key hr-k-ours"></i>GCC 4.8.5</span><span><i class="hr-key" style="background:var(--hr-c2)"></i>GCC 9.3</span><span><i class="hr-key" style="background:var(--hr-c3)"></i>Intel icpc 18</span></div>
+      <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper, clang 13</span><span><i class="hr-key hr-k-ours"></i>GCC 4.8.5</span><span><i class="hr-key" style="background:var(--hr-c2)"></i>GCC 9.3</span><span><i class="hr-key" style="background:var(--hr-c3)"></i>Intel icpc 18</span><span><i class="hr-key" style="background:var(--hr-c4)"></i>clang 9 (installed for this check)</span></div>
       <div class="hr-chart" data-draw="cc_chart">—</div>
       <figcaption>Encryption throughput on one core for an 8 MiB buffer, same source code and flags, log scale. Our DNN runs (Fig 9) therefore use the GCC 9.3 build.</figcaption>
     </figure>
@@ -286,6 +305,32 @@
         <table data-source="dnn" data-row-key="source,model,nranks,build">
           <thead><tr><th data-field="source">Run</th><th data-field="model">Model</th><th data-field="nranks" class="hr-num">Ranks</th><th data-field="build">libhear compiler</th><th data-field="native_s" class="hr-num">Native s/iter</th><th data-field="hear_s" class="hr-num">HEAR s/iter</th><th data-field="hear_pct" class="hr-num">HEAR % of native</th></tr></thead>
           <tbody data-draw="dnn_rows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="hr-sec" id="predictions">
+    <div class="hr-eyebrow">Analysis</div>
+    <h2>Do the differences follow from the hardware?</h2>
+    <p class="hr-find">One measured number links the two machines. Fig 5’s SHA1 variants run the same OpenSSL code on both and are limited by the CPU, and they run <b data-draw="cal_r" data-source="calibration" data-field="r" data-row="0">—</b>× faster on Piz Daint (six measurements, <b data-draw="cal_lo" data-source="calibration" data-field="min_ratio" data-row="0">—</b> to <b data-draw="cal_hi" data-source="calibration" data-field="max_ratio" data-row="0">—</b>×), consistent with its Turbo Boost against our fixed 2.2 GHz. With that ratio, the paper’s own measurements, and our native MPI timings, simple models predict most of our overheads.</p>
+    <ul class="hr-list">
+      <li><b>Fig 4:</b> the paper’s encryption cycles, scaled by the ratio, divided by our communication cycles.</li>
+      <li><b>Fig 8:</b> the paper’s per-call HEAR time, scaled by the ratio, divided by our native latency at each rank count.</li>
+      <li><b>Figs 6 and 7:</b> synchronous HEAR as native time plus encryption and decryption at the speed we measured with the same number of cores encrypting at once; pipelined HEAR the same, but starting from our chunked-MPI control.</li>
+      <li><b>Fig 5 and Fig 9 with clang:</b> written down before the clang build was measured or run.</li>
+    </ul>
+    <figure class="hr-fig" data-source="predictions">
+      <div class="hr-legend"><span><i class="hr-key hr-dot" style="background:var(--hr-c2)"></i>Model check (inputs independent, result already measured)</span><span><i class="hr-key hr-dot" style="background:var(--hr-c4)"></i>Prediction made before the measurement</span><span><i class="hr-key hr-line hr-k-muted"></i>Perfect prediction</span></div>
+      <div class="hr-chart hr-tall" data-draw="pred_chart">—</div>
+      <figcaption>Each point is one percentage the model predicts, plotted against what we measured. Points on the diagonal are predicted exactly. Speeds in GB/s are in the table.</figcaption>
+    </figure>
+    <details>
+      <summary>All predictions</summary>
+      <div class="hr-scroll">
+        <table data-source="predictions" data-row-key="id">
+          <thead><tr><th data-field="experiment">Result</th><th data-field="setting">Setting</th><th data-field="kind">Kind</th><th data-field="predicted" class="hr-num">Predicted</th><th data-field="measured" class="hr-num">Measured</th><th data-field="error" class="hr-num">Error</th><th data-field="error_unit">Error unit</th><th data-field="model">Model</th></tr></thead>
+          <tbody data-draw="pred_rows"></tbody>
         </table>
       </div>
     </details>
@@ -624,6 +669,21 @@ dash.loader('async_diag', { description: 'Takes the background-progress diagnost
 dash.loader('scaling', { description: 'Takes the scaling table from the results file.', fn: ({ answer }) => ({ data: answer.tables.scaling, columns: Object.keys(Object.assign({}, ...answer.tables.scaling)), meta: answer.meta }) });
 dash.loader('dnn', { description: 'Takes the DNN-proxy table from the results file.', fn: ({ answer }) => ({ data: answer.tables.dnn, columns: Object.keys(Object.assign({}, ...answer.tables.dnn)), meta: answer.meta }) });
 dash.loader('compilers', { description: 'Takes the compiler-comparison table from the results file.', fn: ({ answer }) => ({ data: answer.tables.compilers, columns: Object.keys(Object.assign({}, ...answer.tables.compilers)), meta: answer.meta }) });
+dash.loader('security_check', { description: 'Takes the security-investigation table from the results file.', fn: ({ answer }) => ({ data: answer.tables.security_check, columns: Object.keys(Object.assign({}, ...answer.tables.security_check)), meta: answer.meta }) });
+dash.loader('calibration', { description: 'Takes the calibration table from the results file.', fn: ({ answer }) => ({ data: answer.tables.calibration, columns: Object.keys(Object.assign({}, ...answer.tables.calibration)), meta: answer.meta }) });
+dash.loader('predictions', { description: 'Takes the predict-then-check table from the results file.', fn: ({ answer }) => ({ data: answer.tables.predictions, columns: Object.keys(Object.assign({}, ...answer.tables.predictions)), meta: answer.meta }) });
+
+dash.calc('sec_summary', {
+  inputs: ['security_check'],
+  title: 'Security slices compared',
+  description: 'How many builds were compared, on how many slices, and on how many slices every build gave byte-identical output.',
+  fn: (security_check) => {
+    const rows = security_check.filter((r) => r.fingerprint && r.build !== 'numpy');
+    const slices = Array.from(new Set(rows.map((r) => r.check)));
+    const identical = slices.filter((s) => new Set(rows.filter((r) => r.check === s).map((r) => r.fingerprint)).size === 1);
+    return [{ builds: new Set(rows.map((r) => r.build)).size, slices: slices.length, identical_slices: identical.length }];
+  },
+});
 
 dash.calc('verdicts', {
   inputs: ['scorecard'],
@@ -632,8 +692,10 @@ dash.calc('verdicts', {
   fn: (scorecard) => [{
     total: scorecard.length,
     exact: scorecard.filter((r) => r.status === 'exact').length,
-    reproduced: scorecard.filter((r) => r.status === 'reproduced').length,
-    partial: scorecard.filter((r) => r.status === 'partial' || r.status === 'differs').length,
+    holds: scorecard.filter((r) => r.status === 'holds').length,
+    partial: scorecard.filter((r) => r.status === 'partial').length,
+    not_reproduced: scorecard.filter((r) => r.status === 'not_reproduced').length,
+    pending: scorecard.filter((r) => r.status === 'pending').length,
   }],
 });
 dash.calc('prec_count', {
@@ -655,9 +717,16 @@ dash.calc('prec_count', {
   const one = (v) => String(v);   // as stored (already rounded by the export), ASCII minus
   cell('sum_exact', 'verdicts', {}, 'exact');
   cell('sum_total', 'verdicts', {}, 'total');
-  cell('sum_repro', 'verdicts', {}, 'reproduced');
+  cell('sum_holds', 'verdicts', {}, 'holds');
   cell('sum_part', 'verdicts', {}, 'partial');
+  cell('sum_not', 'verdicts', {}, 'not_reproduced');
   cell('prec_ident', 'prec_count', {}, 'identical');
+  cell('cal_r', 'calibration', {}, 'r');
+  cell('cal_lo', 'calibration', {}, 'min_ratio');
+  cell('cal_hi', 'calibration', {}, 'max_ratio');
+  cell('sec_builds', 'sec_summary', {}, 'builds');
+  cell('sec_identical', 'sec_summary', {}, 'identical_slices');
+  cell('sec_slices', 'sec_summary', {}, 'slices');
   cell('prec_files', 'prec_count', {}, 'files');
   const encW = { dtype: 'int', prf: 'AES-NI (hand-tuned SSE2)', mode: 'encryption' };
   cell('enc_ours', 'encryption', { source: 'Ours', ...encW }, 'mean_gbs', (v) => d3.format('.3~g')(v));
@@ -691,7 +760,7 @@ dash.calc('prec_count', {
 /* Tables */
 dash.draw('score_rows', (el) => {
   if (!HR.rowsOk('scorecard')) { el.replaceChildren(); return; }
-  const kind = (r) => (r.status === 'exact' || r.status === 'reproduced' ? 'ok' : r.status === 'pending' ? '' : r.status === 'differs' ? 'bad' : 'warn');
+  const kind = (r) => (r.status === 'exact' || r.status === 'holds' ? 'ok' : r.status === 'pending' ? '' : r.status === 'not_reproduced' ? 'bad' : 'warn');
   HR.tbody(el, dash.data('scorecard').data, [{ field: 'result' }, { field: 'where' }, { field: 'paper' }, { field: 'ours' }, { field: 'verdict', pill: kind }], ['result']);
 });
 dash.draw('setup_rows', (el) => {
@@ -705,6 +774,10 @@ dash.draw('prec_rows', (el) => {
 dash.draw('sec_rows', (el) => {
   if (!HR.rowsOk('security')) { el.replaceChildren(); return; }
   HR.tbody(el, dash.data('security').data, [{ field: 'source' }, { field: 'max_label', num: true }, { field: 'avg_label', num: true }, { field: 'min_label', num: true }, { field: 'uniform_label', num: true }, { field: 'status', pill: (r) => (r.status === 'matches paper' ? 'ok' : r.status === 'published' ? '' : 'warn') }], ['source']);
+});
+dash.draw('secchk_rows', (el) => {
+  if (!HR.rowsOk('security_check')) { el.replaceChildren(); return; }
+  HR.tbody(el, dash.data('security_check').data, [{ field: 'check' }, { field: 'build' }, { field: 'fingerprint' }, { field: 'max_count', num: true }, { field: 'keys_at_max', num: true, fmt: HR.fmt.int }], ['check', 'build']);
 });
 dash.draw('corr_rows', (el) => {
   if (!HR.rowsOk('correctness')) { el.replaceChildren(); return; }
@@ -866,7 +939,7 @@ dash.draw('cc_chart', (el) => {
   if (!HR.rowsOk('compilers')) return HR.placeholder(el, 'compilers');
   const rows = dash.data('compilers').data;
   if (!rows.length) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'hr-ph'; p.textContent = 'No compiler comparison yet.'; el.append(p); return; }
-  const comps = [['clang 13', HR.col(0), 'Paper, clang 13'], ['GCC 4.8.5', HR.col(1), 'GCC 4.8.5'], ['GCC 9.3', HR.col(2), 'GCC 9.3'], ['Intel icpc 18', HR.col(3), 'Intel icpc 18']];
+  const comps = [['clang 13', HR.col(0), 'Paper, clang 13'], ['GCC 4.8.5', HR.col(1), 'GCC 4.8.5'], ['GCC 9.3', HR.col(2), 'GCC 9.3'], ['Intel icpc 18', HR.col(3), 'Intel icpc 18'], ['clang 9', HR.col(4), 'clang 9']];
   const variants = Array.from(new Set(rows.map((r) => r.variant + '|' + r.order))).sort((a, b) => +a.split('|')[1] - +b.split('|')[1]).map((v) => v.split('|')[0]);
   const data = variants.map((v) => ({
     label: v,
@@ -874,7 +947,55 @@ dash.draw('cc_chart', (el) => {
   }));
   const vals = rows.map((r) => r.enc_gbs).filter((v) => v > 0);
   const lo = Math.pow(10, Math.floor(Math.log10(d3.min(vals)))), hi = Math.pow(10, Math.ceil(Math.log10(d3.max(vals))));
-  HR.hbars(el, { rows: data, log: true, domain: [lo, hi], ticks: d3.range(Math.log10(lo), Math.log10(hi) + 1).map((e) => Math.pow(10, e)), tickFormat: (v) => d3.format('~g')(v), aria: 'Single-core encryption throughput of libhear AES-NI routines built with clang 13 (paper), GCC 4.8.5, GCC 9.3 and Intel icpc 18' });
+  HR.hbars(el, { rows: data, log: true, domain: [lo, hi], ticks: d3.range(Math.log10(lo), Math.log10(hi) + 1).map((e) => Math.pow(10, e)), tickFormat: (v) => d3.format('~g')(v), aria: 'Single-core encryption throughput of libhear AES-NI routines built with clang 13 (paper), GCC 4.8.5, GCC 9.3, Intel icpc 18 and clang 9' });
+});
+
+dash.draw('pred_rows', (el) => {
+  if (!HR.rowsOk('predictions')) { el.replaceChildren(); return; }
+  HR.tbody(el, dash.data('predictions').data, [{ field: 'experiment' }, { field: 'setting' }, { field: 'kind' }, { field: 'predicted', num: true }, { field: 'measured', num: true }, { field: 'error', num: true }, { field: 'error_unit' }, { field: 'model' }], ['id']);
+});
+dash.draw('pred_chart', (el) => {
+  if (!HR.rowsOk('predictions')) return HR.placeholder(el, 'predictions');
+  const pts = dash.data('predictions').data.filter((r) => r.unit === '%' && r.predicted != null && r.measured != null);
+  if (!pts.length) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'hr-ph'; p.textContent = 'No predictions yet.'; el.append(p); return; }
+  const W = Math.max(260, el.clientWidth), H = Math.min(460, Math.max(300, W * 0.6));
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+    .attr('aria-label', 'Predicted versus measured percentages for every model check and prediction');
+  const vals = pts.flatMap((r) => [r.predicted, r.measured]);
+  const lo = Math.min(0, Math.floor(d3.min(vals) / 10) * 10), hi = Math.ceil(d3.max(vals) / 10) * 10;
+  const ml = 44, mb = 34, mt = 8, mr = 12;
+  const x = d3.scaleLinear().domain([lo, hi]).range([ml, W - mr]);
+  const y = d3.scaleLinear().domain([lo, hi]).range([H - mb, mt]);
+  const ticks = x.ticks(Math.max(3, Math.floor(W / 80)));
+  svg.append('g').attr('class', 'hr-grid').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickValues(ticks).tickSize(-(H - mb - mt)).tickFormat(''));
+  svg.append('g').attr('class', 'hr-axis').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat((v) => v + '%').tickSizeOuter(0));
+  svg.append('g').attr('class', 'hr-axis').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat((v) => v + '%').tickSizeOuter(0));
+  svg.append('line').attr('x1', x(lo)).attr('y1', y(lo)).attr('x2', x(hi)).attr('y2', y(hi)).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 1.5);
+  svg.append('text').attr('class', 'hr-lab').attr('x', W - mr).attr('y', H - mb - 6).attr('text-anchor', 'end').text('measured');
+  svg.append('text').attr('class', 'hr-lab').attr('x', ml + 6).attr('y', mt + 12).text('predicted');
+  const color = (r) => (r.kind === 'prediction' ? HR.col(4) : HR.col(2));
+  svg.append('g').selectAll('circle').data(pts).join('circle')
+    .attr('cx', (r) => x(r.measured)).attr('cy', (r) => y(r.predicted)).attr('r', 5)
+    .style('fill', color).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
+  // nearest-point hover layer
+  const ov = svg.append('rect').attr('x', ml).attr('y', mt).attr('width', W - ml - mr).attr('height', H - mb - mt)
+    .attr('fill', 'transparent').attr('class', 'hr-hit').attr('tabindex', 0).attr('aria-label', 'Predictions chart; use the table for values');
+  const show = (r, ev) => {
+    const t = el.querySelector(':scope > .hr-tip') || el.appendChild(Object.assign(document.createElement('div'), { className: 'hr-tip' }));
+    const rows = [[r.experiment + ' · ' + r.setting, null], ['predicted ' + d3.format('.1f')(r.predicted) + '%', color(r)], ['measured ' + d3.format('.1f')(r.measured) + '%', null], ['error ' + d3.format('+.1f')(r.error) + ' points', null]];
+    t.replaceChildren(...rows.map(([txt, c], i) => { const d = document.createElement('div'); d.className = i ? 'hr-tip-row' : 'hr-tip-h'; if (c) { const k = document.createElement('i'); k.className = 'hr-tip-key'; k.style.background = c; d.append(k); } const s = document.createElement('span'); s.textContent = txt; d.append(s); return d; }));
+    t.hidden = false;
+    const box = el.getBoundingClientRect();
+    let px = (ev.clientX ?? box.left + x(r.measured)) - box.left + 14, py = (ev.clientY ?? box.top + y(r.predicted)) - box.top + 14;
+    if (px + t.offsetWidth > box.width) px = Math.max(0, px - t.offsetWidth - 28);
+    t.style.left = px + 'px'; t.style.top = py + 'px';
+  };
+  ov.on('pointermove', (ev) => {
+    const [mx, my] = d3.pointer(ev, svg.node());
+    const r = pts.reduce((a, b) => (Math.hypot(x(b.measured) - mx, y(b.predicted) - my) < Math.hypot(x(a.measured) - mx, y(a.predicted) - my) ? b : a));
+    show(r, ev);
+  }).on('pointerleave blur', () => { const t = el.querySelector(':scope > .hr-tip'); if (t) t.hidden = true; });
 });
 
 dash.draw('async_chart', (el) => {

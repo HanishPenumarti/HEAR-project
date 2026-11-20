@@ -91,14 +91,18 @@ def async_diag(root):
 
 
 def compilers(root):
-    """compilertest_*.log: '<build> <dtype> <func> items=<n> encryption=<x> decryption=<y>'."""
+    """compilertest_*.log and checks_*.log: '<build> <dtype> <func> items=<n> encryption=<x> decryption=<y>'.
+    turbo: from the log header's no_turbo=<0|1>; logs without it ran on the Turbo-off nodes."""
     out = []
     for p in sorted(list(Path(root, "compilers").glob("compilertest_*.log")) + list(Path(root, "checks").glob("checks_*.log"))):
-        for line in p.read_text(errors="replace").splitlines():
+        text = p.read_text(errors="replace")
+        nt = re.search(r"no_turbo=(\d)", text)
+        turbo = "on" if nt and nt.group(1) == "0" else "off"
+        for line in text.splitlines():
             m = re.match(r"^(\S+) (int|float) (\S+) items=(\d+) encryption=([\d.eE+-]+) decryption=([\d.eE+-]+)", line)
             if m:
                 out.append(dict(build=m.group(1), dtype=m.group(2), func=m.group(3), items=int(m.group(4)),
-                                encryption=float(m.group(5)), decryption=float(m.group(6))))
+                                encryption=float(m.group(5)), decryption=float(m.group(6)), turbo=turbo))
     return pd.DataFrame(out)
 
 
@@ -139,13 +143,15 @@ def dnn(root):
 
 
 def float_b(root):
-    """Job B: logs_float_b/float.<mode>.<n>.log, mode = baseline | sync-<build> | pipe-<build>."""
+    """Job B 16 MiB runs: logs_float_b/float.<mode>.<n>.log and logs_int_b/int.<mode>.<n>.log,
+    mode = baseline | chunked | sync-<build> | pipe-<build>."""
     out = []
-    for p in sorted(Path(root, "logs_float_b").glob("float.*.log")):
-        _, mode, n, _ = p.name.split(".")
-        r = osu_row(p)
-        if r:
-            out.append(dict(mode=mode, nranks=int(n), **r))
+    for d, dtype in (("logs_float_b", "float"), ("logs_int_b", "int")):
+        for p in sorted(Path(root, d).glob(f"{dtype}.*.log")):
+            _, mode, n, _ = p.name.split(".")
+            r = osu_row(p)
+            if r:
+                out.append(dict(dtype=dtype, mode=mode, nranks=int(n), **r))
     return pd.DataFrame(out)
 
 
@@ -176,7 +182,9 @@ def security_slices(root):
                                 max_count=max(hist) if hist else None,
                                 keys_at_max=hist.get(max(hist)) if hist else None,
                                 histogram=json.dumps(hist)))
-    return pd.DataFrame(out)
+    df = pd.DataFrame(out)
+    # each job prints the comparison for every build present: keep one row per (build, slice)
+    return df.drop_duplicates(["build", "start"], keep="last").reset_index(drop=True) if len(df) else df
 
 
 def main():

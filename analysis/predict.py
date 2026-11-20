@@ -61,16 +61,37 @@ for src, t_call in (("paper", t_call_paper_us), ("ours", t_call_paper_us * r)):
                 "paper's per-call HEAR time (× r for ours) ÷ native 16 B latency",
                 t_call / row["lat16_native_us"] * 100, row["lat16_overhead_pct"], "model check")
 
+# ---- Turbo: job A ran on compute00, whose Turbo Boost is on (our other nodes: off) ----------
+# Same binaries on both kinds of node give our own Turbo-on ÷ Turbo-off speed ratio, from the
+# compute-bound routines (the compiler-vectorized ones; the hand-tuned one also waits on memory).
+comp = {(c["build"], c["dtype"], c["func"], c.get("turbo", "off")): c for c in R.get("compilers", [])}
+tf = [comp[(b, dt, "aesni_unroll", "on")][m] / comp[(b, dt, "aesni_unroll", "off")][m]
+      for b in ("build", "build_gcc9", "build_icc") for dt in ("int", "float") for m in ("encryption", "decryption")
+      if (b, dt, "aesni_unroll", "on") in comp and (b, dt, "aesni_unroll", "off") in comp]
+TF = float(np.mean(tf)) if tf else None
+if TF:
+    CAL["turbo_factor"] = round(TF, 3)
+    CAL["turbo_ratios"] = [round(x, 3) for x in tf]
+    add("Calibration", "r (paper ÷ ours, SHA1) vs our Turbo-on ÷ Turbo-off speed",
+        "r is the clock difference: Turbo Boost (3.1 GHz) against our fixed 2.2 GHz",
+        r, TF, "model check", unit="×")
+
 # ---- Fig 5: clang build should equal paper's clang-13 speed ÷ r (written before measuring) --
-comp = {(c["build"], c["dtype"], c["func"]): c for c in R.get("compilers", [])}
+# Written for our Turbo-off nodes. The clang build ran on the Turbo node, so the prediction is
+# multiplied by the Turbo factor measured there on the other builds (≈ r, so ≈ the paper's speed).
 for dt, fn in (("int", "aesni_unroll"), ("float", "aesni_unroll"), ("int", "aesni")):
-    p = comp.get(("paper", dt, fn))
+    p = comp.get(("paper", dt, fn, "paper")) or comp.get(("paper", dt, fn, "off"))
     if not p:
         continue
     for mode in ("encryption", "decryption"):
-        meas = comp.get(("build_clang", dt, fn), {}).get(mode)
-        add("Fig 5 single-core speed", f"clang, {dt} {fn}, {mode}, 8 MiB",
-            "paper's clang-13 speed ÷ r", p[mode] / r, meas, "prediction", unit="GB/s")
+        on = comp.get(("build_clang", dt, fn, "on"), {}).get(mode)
+        off = comp.get(("build_clang", dt, fn, "off"), {}).get(mode)
+        if off is not None or on is None or not TF:
+            add("Fig 5 single-core speed", f"clang 9, {dt} {fn}, {mode}, 8 MiB",
+                "paper's clang-13 speed ÷ r", p[mode] / r, off, "prediction", unit="GB/s")
+        else:
+            add("Fig 5 single-core speed", f"clang 9, {dt} {fn}, {mode}, 8 MiB, Turbo node",
+                "paper's clang-13 speed ÷ r × Turbo factor", p[mode] / r * TF, on, "prediction", unit="GB/s")
 
 # ---- contention measurements (job A) --------------------------------------------------------
 cont = {}
@@ -81,9 +102,12 @@ if LOG != "-" and Path(LOG).exists():
 
 # ---- Fig 6/7 synchronous HEAR: T = T_native + 16 MiB/enc(k) + 16 MiB/dec(k) ------------------
 # ---- and pipelined HEAR with no overlap: T = T_chunked(block) + 16 MiB/enc(k) + 16 MiB/dec(k)
+# The contention run was on the Turbo node; the scaling runs on Turbo-off nodes. Only full nodes
+# (k = 20) are used: there the integer routine is limited by memory bandwidth (per-core speed
+# falls 4-6x from k = 1 to k = 20), which the core clock does not change.
 for row in R["fig7_8"]["ours"]["int"]:
     k = row["ppn"]
-    if ("build", "int", "aesni", k) not in cont or not row.get("native_node_tput"):
+    if k != 20 or ("build", "int", "aesni", k) not in cont or not row.get("native_node_tput"):
         continue
     enc, dec = cont[("build", "int", "aesni", k)]
     crypto_s = MiB16 / 1e9 / enc + MiB16 / 1e9 / dec
@@ -103,21 +127,96 @@ for row in R["fig7_8"]["ours"]["int"]:
 # c = seconds per GB to encrypt + decrypt floats with 20 cores busy (contended, k=20).
 cc = {b: (1 / cont[(b, "float", "aesni_unroll", 20)][0] + 1 / cont[(b, "float", "aesni_unroll", 20)][1])
       for b in ("build", "build_gcc9", "build_clang") if (b, "float", "aesni_unroll", 20) in cont}
-dnn = {(d["model"], d["nranks"], d["build"]): d["ratio_pct"] for d in R["fig9"]["ours"]}
+# Runs: "P2-P3" (the original Fig 9 jobs) and "B" (job B: native + all builds in one job).
+dnn = {(d["model"], d["nranks"], d["build"], d.get("run")): d for d in R["fig9"]["ours"]}
+ratio = lambda m, n, b, run: (dnn.get((m, n, b, run)) or {}).get("ratio_pct")
+base = lambda m, n, run: next((d["baseline_s"] for k, d in dnn.items() if k[0] == m and k[1] == n and k[3] == run), None)
+LBL9 = {"gcc48": "GCC 4.8.5", "gcc9": "GCC 9.3", "clang": "clang 9"}
 FIT = {}
 for model in ("resnet", "cosmoflow", "dlrm"):
-    y48, y9 = dnn.get((model, 80, "gcc48")), dnn.get((model, 80, "gcc9"))
+    y48, y9 = ratio(model, 80, "gcc48", "P2-P3"), ratio(model, 80, "gcc9", "P2-P3")
     if y48 is None or y9 is None or "build" not in cc or "build_gcc9" not in cc or "build_clang" not in cc:
         continue
     b = (y48 - y9) / (cc["build"] - cc["build_gcc9"])
     a = y9 - b * cc["build_gcc9"]
-    FIT[model] = {"a": round(a, 2), "b": round(b, 3)}
-    add("Fig 9 training overhead", f"{model}, 80 ranks, clang build",
+    # HEAR adds G·c seconds per iteration, G = GB encrypted per rank per iteration (the gradient
+    # size, the same at any rank count) and c = contended crypto cost. So b = 100·G / T_native.
+    G = b / 100 * base(model, 80, "P2-P3")
+    FIT[model] = {"a": round(a, 2), "b": round(b, 3), "G_GB_per_iteration": round(G, 4)}
+    add("Fig 9 training overhead", f"{model}, 80 ranks, clang 9 build",
         "line through the GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
-        a + b * cc["build_clang"], dnn.get((model, 80, "clang")), "prediction")
+        a + b * cc["build_clang"], ratio(model, 80, "clang", "B"), "prediction")
+    # 40 ranks (job B ran on 2 nodes): same G, 40-rank native time and GCC 9.3 overhead from P2-P3
+    y9_40, t40 = ratio(model, 40, "gcc9", "P2-P3"), base(model, 40, "P2-P3")
+    if y9_40 is None or t40 is None:
+        continue
+    for bname, key in (("clang", "build_clang"), ("gcc48", "build")):
+        add("Fig 9 training overhead", f"{model}, 40 ranks, {'clang 9' if bname == 'clang' else 'GCC 4.8.5'} build",
+            "GCC 9.3 at 40 ranks + G·(c_build − c_gcc9) ÷ T_native(40), G from the 80-rank fit",
+            y9_40 + 100 * G * (cc[key] - cc["build_gcc9"]) / t40, ratio(model, 40, bname, "B"), "prediction")
+
+# A-priori alternative: HEAR adds only encryption time. G = floats each rank passes to
+# MPI_Allreduce per iteration, read off the proxy sources (HEAR intercepts only Allreduce).
+G_SRC = {"resnet": 60192808 * 4 / 1e9,                    # 10 aggregated gradient buckets
+         "cosmoflow": (1050740 + 3539456 + 884992 + 221312 + 55360 + 3488) * 4 / 1e9,
+         "dlrm": (728068 + 49536) * 4 / 1e9}               # top + bottom MLP
+CAL["gradient_GB_per_iteration"] = {m: round(g, 5) for m, g in G_SRC.items()}
+for model, G0 in G_SRC.items():
+    if model in FIT:
+        FIT[model]["G_over_gradient"] = round(FIT[model]["G_GB_per_iteration"] / G0, 1)
+    for n, run in ((80, "P2-P3"), (40, "P2-P3")):
+        t = base(model, n, run)
+        for bname, key in (("gcc48", "build"), ("gcc9", "build_gcc9")):
+            if t and key in cc and ratio(model, n, bname, run) is not None:
+                add("Fig 9 training overhead", f"{model}, {n} ranks, {LBL9[bname]} build (encryption only)",
+                    "100% + gradient bytes × contended float crypto cost ÷ T_native",
+                    100 + 100 * G0 * cc[key] / t, ratio(model, n, bname, run), "model check")
+    nB_ = max((d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"), default=40)
+    t = base(model, nB_, "P2-P3")     # fixed before job B: P2-P3's native time at that rank count
+    if t and "build_clang" in cc:
+        add("Fig 9 training overhead", f"{model}, {nB_} ranks, clang 9 build (encryption only)",
+            "100% + gradient bytes × contended float crypto cost ÷ T_native",
+            100 + 100 * G0 * cc["build_clang"] / t, ratio(model, nB_, "clang", "B"), "prediction")
+
+# Same rule inside job B (same nodes, same Turbo state as job A's crypto costs): the line through
+# job B's own GCC 4.8.5 and GCC 9.3 runs predicts its clang run. Rule fixed before job B ran.
+nB = max((d["nranks"] for d in R["fig9"]["ours"] if d.get("run") == "B"), default=None)
+for model in ("resnet", "cosmoflow", "dlrm"):
+    y48, y9 = ratio(model, nB, "gcc48", "B"), ratio(model, nB, "gcc9", "B")
+    if nB is None or y48 is None or y9 is None or len(cc) < 3:
+        continue
+    b = (y48 - y9) / (cc["build"] - cc["build_gcc9"])
+    add("Fig 9 training overhead", f"{model}, {nB} ranks, clang 9 build (same-job fit)",
+        "line through job B's GCC 4.8.5 and GCC 9.3 runs vs contended float crypto cost",
+        y9 + b * (cc["build_clang"] - cc["build_gcc9"]), ratio(model, nB, "clang", "B"), "prediction")
+
+# ---- job B (same nodes as job A's contention run): Fig 6 synchronous and pipelined HEAR ------
+# T_sync = T_native + 16 MiB ÷ enc(k=20) + 16 MiB ÷ dec(k=20); T_pipe = T_chunked + the same.
+# The crypto term is fixed by job A before job B runs; native and chunked times come from job B.
+FUNC = {"float": "aesni_unroll", "int": "aesni"}
+LABEL = {"build": "GCC 4.8.5", "build_gcc9": "GCC 9.3", "build_clang": "clang 9"}
+CRYPTO16 = {f"{b}/{dt}": round(MiB16 / 1e9 / cont[(b, dt, FUNC[dt], 20)][0] + MiB16 / 1e9 / cont[(b, dt, FUNC[dt], 20)][1], 5)
+            for b in LABEL for dt in FUNC if (b, dt, FUNC[dt], 20) in cont}
+fb = R.get("float_b", [])
+for row in fb:
+    key = f"{row['build']}/{row['dtype']}"
+    if row["variant"] not in ("sync", "pipe") or key not in CRYPTO16:
+        continue
+    t_nat = row["native_lat_us"] * 1e-6
+    if row["variant"] == "sync":
+        t_pred, model = t_nat + CRYPTO16[key], "T_native + 16 MiB ÷ contended enc/dec speed (job A)"
+    else:
+        ch = next((r for r in fb if r["dtype"] == row["dtype"] and r["nranks"] == row["nranks"] and r["variant"] == "chunked"), None)
+        if not ch:
+            continue
+        t_pred, model = ch["avg_lat_us"] * 1e-6 + CRYPTO16[key], "no overlap: T_chunked + 16 MiB ÷ contended enc/dec speed (job A)"
+    add(f"Fig 6 {'synchronous' if row['variant'] == 'sync' else 'pipelined (1 MiB)'} HEAR, job B nodes",
+        f"{row['dtype']}, {LABEL[row['build']]}, {row['nranks']} ranks", model,
+        t_nat / t_pred * 100, row["pct_of_native"], "prediction")
 
 OUT.write_text(json.dumps({"calibration": CAL, "dnn_fit": FIT,
                            "crypto_cost_s_per_GB": {k: round(v, 3) for k, v in cc.items()},
+                           "crypto_s_per_16MiB_k20": CRYPTO16,
                            "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
 print(json.dumps(CAL))
 for x in rows:

@@ -193,7 +193,8 @@ write("scaling", sc)
 
 # ---- Fig 9 DNN proxies -----------------------------------------------------------------------
 MODEL = {"resnet": "ResNet-152", "dlrm": "DLRM", "cosmoflow": "CosmoFlow", "gpt3": "GPT-3"}
-BUILD = {"clang13": "clang 13", "gcc9": "GCC 9.3", "gcc48": "GCC 4.8.5", "icc": "Intel icpc 18", "clang": "clang 9", "build_clang": "clang 9",
+BUILD = {"chunked": "none: native MPI chunked like HEAR", "sync-gcc9": "GCC 9.3, synchronous", "sync-clang": "clang 9, synchronous",
+         "clang13": "clang 13", "gcc9": "GCC 9.3", "gcc48": "GCC 4.8.5", "icc": "Intel icpc 18", "clang": "clang 9", "build_clang": "clang 9",
          "build": "GCC 4.8.5", "build_gcc9": "GCC 9.3", "build_icc": "Intel icpc 18", "paper": "clang 13"}
 PRIMARY_BUILD = "GCC 9.3"      # our libhear build for the float path (best vectorizer we have)
 dn = []
@@ -210,6 +211,11 @@ write("dnn", dn)
 pj = DATA / "predictions.json"
 PRED = json.loads(pj.read_text(encoding="utf-8")) if pj.exists() else {"rows": [], "calibration": {}}
 write("predictions", [{**row, "id": i} for i, row in enumerate(PRED["rows"])])
+cal = PRED.get("calibration", {})
+write("calibration", [{"r": round(cal["r_paper_over_ours"], 2), "min_ratio": round(min(cal["ratios"]), 2),
+                       "max_ratio": round(max(cal["ratios"]), 2), "implied_paper_clock_ghz": cal["implied_paper_clock_GHz"],
+                       "basis": "Fig 5 SHA1 variants (naive, SSE2, AVX2; encryption and decryption): paper speed / our speed"}]
+      if cal else [])
 
 # ---- security investigation -----------------------------------------------------------------------
 sec_chk = [{"check": f"Authors' code, plaintexts {s['start']}-{s['end'] - 1}", "build": s["build"],
@@ -223,10 +229,25 @@ write("security_check", sec_chk)
 # ---- compiler sensitivity of libhear's AES-NI routines (8 MiB buffers, one core) -----------
 CV = {("int", "aesni"): "int · hand-tuned SSE2", ("int", "aesni_unroll"): "int · compiler-vectorized",
       ("float", "aesni_unroll"): "float · compiler-vectorized (libhear's float path)"}
-comp = [{"compiler": BUILD.get(r["build"], r["build"]), "variant": CV[(r["dtype"], r["func"])],
-         "order": list(CV).index((r["dtype"], r["func"])),
-         "enc_gbs": r3(r.get("encryption"), 3), "dec_gbs": r3(r.get("decryption"), 3)}
-        for r in R.get("compilers", []) if (r["dtype"], r["func"]) in CV]
+# One row per compiler and routine. Job A measured all four of our builds on one node with
+# Turbo Boost on, like Piz Daint, so those rows are used when present; the Turbo-off speeds of
+# the same binaries are kept alongside.
+_cr = [r for r in R.get("compilers", []) if (r["dtype"], r["func"]) in CV]
+_on = {(r["build"], r["dtype"], r["func"]) for r in _cr if r.get("turbo") == "on"}
+_off = {(r["build"], r["dtype"], r["func"]): r for r in _cr if r.get("turbo", "off") == "off"}
+comp = []
+for r in _cr:
+    k = (r["build"], r["dtype"], r["func"])
+    tb = "paper" if r["build"] == "paper" else r.get("turbo", "off")
+    if tb == "off" and k in _on:
+        continue
+    o = _off.get(k) if tb == "on" else None
+    comp.append({"compiler": BUILD.get(r["build"], r["build"]), "variant": CV[(r["dtype"], r["func"])],
+                 "order": list(CV).index((r["dtype"], r["func"])),
+                 "turbo": {"on": "on", "off": "off", "paper": "on (Piz Daint)"}[tb],
+                 "enc_gbs": r3(r.get("encryption"), 3), "dec_gbs": r3(r.get("decryption"), 3),
+                 "enc_gbs_turbo_off": r3(o.get("encryption"), 3) if o else None,
+                 "dec_gbs_turbo_off": r3(o.get("decryption"), 3) if o else None})
 write("compilers", comp)
 
 # ---- diagnostic: background progress for pipelining (ours only) --------------------------------
@@ -252,11 +273,15 @@ write("setup", [
 ])
 
 # ---- scorecard: one row per result; each verdict comes from the explicit rule below ----------
+# Status: exact (same numbers), holds (the paper's claim holds and our numbers are predicted from
+# the hardware difference, see predictions), partial, not_reproduced, pending.
 def pick(rows, **kw):
     return next((r for r in rows if all(r.get(k) == v for k, v in kw.items())), None)
 
 
 card = []
+PR = PRED["rows"]
+r_cal = cal.get("r_paper_over_ours")
 
 
 def add(result, where, paper, ours, status, verdict):
@@ -269,29 +294,41 @@ n_id = sum(m["identical"] == "yes" for m in match)
 if len(match) < 6 or any(m["rows_ours"] < m["rows_paper"] for m in match):
     add("Float precision loss", "Fig 3", "6 result files", f"{n_id} of {len(match)} files identical so far", "pending", "Running")
 else:
-    st = "exact" if n_id == 6 else "differs"
-    add("Float precision loss", "Fig 3", "6 result files", f"{n_id} of 6 files bit-identical", st,
-        "Exact match" if st == "exact" else "Differs")
+    add("Float precision loss", "Fig 3", "6 result files", f"{n_id} of 6 files bit-identical",
+        "exact" if n_id == 6 else "not_reproduced", "Exact match" if n_id == 6 else "Differs")
 
-# 2. Security: exact if min, max and average likelihood equal the paper's to 3 significant digits.
+# 2. Security: exact if min/max/avg equal the paper's. Otherwise not reproduced; the verdict says
+#    the paper's values cannot come from the published code when every build we tried gives
+#    byte-identical slices and our full-run maximum count is 2, the code's provable ceiling.
 o = sec[1] if len(sec) > 1 else {}
+slices = R.get("security_slices", [])
+starts = {s["start"] for s in slices}
+builds_identical = bool(slices) and all(len({s["md5"] for s in slices if s["start"] == st}) == 1 for st in starts)
 if "max" not in o:
     add("Security (MAP adversary)", "§5.3.1", f"max {paper_s['max_label']}", "running", "pending", "Running")
+elif o["status"] == "matches paper":
+    add("Security (MAP adversary)", "§5.3.1", f"max {paper_s['max_label']}", f"max {o['max_label']}", "exact", "Exact match")
 else:
-    st = "exact" if o["status"] == "matches paper" else "differs"
+    ceiling = round(o["max"] * 2 ** 23) <= 2
     add("Security (MAP adversary)", "§5.3.1", f"max {paper_s['max_label']}, avg {paper_s['avg_label']}",
-        f"max {o['max_label']}, avg {o['avg_label']}", st, "Exact match" if st == "exact" else "Differs")
+        f"max {o['max_label']}, avg {o['avg_label']}" + ("; identical with every compiler" if builds_identical else ""),
+        "not_reproduced",
+        "Not reproducible from the published code" if (builds_identical and ceiling) else "Differs, cause unknown")
 
-# 3. Correctness: reproduced if every check we ran passed.
+# 3. Correctness: exact if every check passes and the float error equals the paper's 1.3e-07.
 ours_c = [c for c in corr if c["source"] == "Ours"]
 fl = pick(ours_c, check="Float encrypt/decrypt round trip")
-ok_all = ours_c and all(c["passed"] == "yes" for c in ours_c)
+ok_all = bool(ours_c) and all(c["passed"] == "yes" for c in ours_c)
+same_err = bool(fl) and fl.get("avg_rel_error") is not None and f"{fl['avg_rel_error']:.2g}" == "1.3e-07"
 add("Correctness", "§6", "lossless ints; float error 1.3e-07",
     f"{sum(c['passed'] == 'yes' for c in ours_c)} of {len(ours_c)} checks pass; float error {fl['avg_rel_error'] if fl else '—'}",
-    "reproduced" if ok_all else "differs", "Reproduced" if ok_all else "Differs")
+    "exact" if ok_all and same_err else ("holds" if ok_all else "not_reproduced"),
+    "Exact match" if ok_all and same_err else ("Holds" if ok_all else "Fails"))
 
-# 4. Encryption throughput: reproduced if the five integer PRF variants rank in the same order
-#    and hand-tuned AES-NI is at least 10x faster than the best SHA1 variant in both runs.
+
+# 4. Encryption speed: holds if the five integer variants rank the same, AES-NI is at least 10x
+#    faster than SHA1 on both machines, and our hand-tuned AES-NI speed is within 20% of the
+#    paper's divided by the clock ratio r.
 def enc_rank(src):
     rs = [r for r in f5 if r["source"] == src and r["dtype"] == "int" and r["mode"] == "encryption"]
     return [r["prf"] for r in sorted(rs, key=lambda r: r["mean_gbs"])], {r["prf"]: r["mean_gbs"] for r in rs}
@@ -300,15 +337,18 @@ def enc_rank(src):
 rp, vp = enc_rank("Paper")
 ro, vo = enc_rank("Ours")
 A, S = "AES-NI (hand-tuned SSE2)", "SHA1 (AVX2)"
-if len(ro) < 5:
+if len(ro) < 5 or not r_cal:
     add("Encryption speed per core", "Fig 5", f"AES-NI {vp.get(A)} GB/s", "running", "pending", "Running")
 else:
-    ok = rp == ro and vo[A] >= 10 * vo[S] and vp[A] >= 10 * vp[S]
+    pred_a = vp[A] / r_cal
+    ok = rp == ro and vo[A] >= 10 * vo[S] and vp[A] >= 10 * vp[S] and abs(vo[A] - pred_a) / pred_a <= 0.2
     add("Encryption speed per core", "Fig 5", f"AES-NI {vp[A]} GB/s; SHA1 {vp[S]} GB/s",
-        f"AES-NI {vo[A]} GB/s; SHA1 {vo[S]} GB/s", "reproduced" if ok else "partial",
-        "Reproduced" if ok else "Partly")
+        f"AES-NI {vo[A]} GB/s (predicted {pred_a:.3g}); SHA1 {vo[S]} GB/s",
+        "holds" if ok else "partial", f"Holds; speed follows the {r_cal:.2f}x clock ratio" if ok else "Partly")
 
-# 5. Small-message latency: reproduced if AES-NI adds under 20% and SHA1 at least 3x as much.
+
+# 5. Latency overhead: holds if AES-NI adds under 20%, SHA1 at least 3x as much, and the
+#    clock-ratio model predicts our AES-NI overhead within 3 points.
 def ovh(src, v):
     r = pick(b4, source=src, variant=v)
     return r["overhead_pct"] if r else None
@@ -316,40 +356,42 @@ def ovh(src, v):
 
 pa, ps = ovh("Paper", "HEAR with AES-NI PRF"), ovh("Paper", "HEAR with SHA1 PRF")
 oa, os_ = ovh("Ours", "HEAR with AES-NI PRF"), ovh("Ours", "HEAR with SHA1 PRF")
-if oa is None:
+p4 = pick(PR, experiment="Fig 4 latency overhead", setting="AES-NI PRF")
+if oa is None or not p4:
     add("Latency overhead, 16 B", "Fig 4", f"+{pa}% (AES-NI), +{ps}% (SHA1)", "running", "pending", "Running")
 else:
-    ok = oa < 20 and os_ >= 3 * oa
-    add("Latency overhead, 16 B", "Fig 4", f"+{pa}% (AES-NI), +{ps}% (SHA1)", f"+{oa}% (AES-NI), +{os_}% (SHA1)",
-        "reproduced" if ok else "partial", "Reproduced" if ok else "Partly")
+    ok = oa < 20 and os_ >= 3 * oa and abs(p4["error"]) <= 3
+    add("Latency overhead, 16 B", "Fig 4", f"+{pa}% (AES-NI), +{ps}% (SHA1)",
+        f"+{oa}% (predicted {p4['predicted']:.1f}%), +{os_}% (SHA1)",
+        "holds" if ok else "partial", "Holds; predicted from the paper's cycles" if ok else "Partly")
 
-# 6. Block size: reproduced if the best pipelined block is an interior optimum and beats
-#    synchronous HEAR by at least 2 points of native throughput.
+
+# 6. Block size: if our chunked-MPI control alone beats the default Allreduce by 20% or more,
+#    the pipelining gain is chunking, not the overlap the paper describes: partial. Otherwise
+#    holds when the best block is an interior optimum that beats synchronous HEAR by 2 points.
 def bs_summary(src):
     rs = [r for r in f6 if r["source"] == src]
-    pipe = [r for r in rs if r["variant"] == "Pipelined HEAR"]
-    sync = pick(rs, variant="Synchronous HEAR")
-    best = pick(pipe, is_best="yes")
-    return pipe, sync, best
+    return ([r for r in rs if r["variant"] == "Pipelined HEAR"], pick(rs, variant="Synchronous HEAR"),
+            pick(rs, is_best="yes"))
 
 
 pp, psync, pbest = bs_summary("Paper")
 op, osync, obest = bs_summary("Ours")
+ch40 = pick(sc, source="Ours", dtype="int", nranks=40)
 if len(op) < 11:
     add("Pipelining block size", "Fig 6", f"best {pbest['block_label']} → {pbest['pct_of_native']}%", "running", "pending", "Running")
 else:
     sizes = sorted(r["block_bytes"] for r in op)
     interior = sizes[0] < obest["block_bytes"] < sizes[-1]
     gain = obest["pct_of_native"] - osync["pct_of_native"]
-    ok = interior and gain >= 2
+    chunking = bool(ch40 and ch40.get("chunked_native_pct") and ch40["chunked_native_pct"] >= 120)
+    st = "partial" if chunking else ("holds" if interior and gain >= 2 else "partial")
     add("Pipelining block size", "Fig 6", f"best {pbest['block_label']} → {pbest['pct_of_native']}% (sync {psync['pct_of_native']}%)",
-        f"best {obest['block_label']} → {obest['pct_of_native']}% (sync {osync['pct_of_native']}%)",
-        "reproduced" if ok else "partial", "Reproduced" if ok else "Partly: little gain over synchronous")
+        f"best {obest['block_label']} → {obest['pct_of_native']}% (sync {osync['pct_of_native']}%)", st,
+        "Same curve, different cause (chunking, not overlap)" if chunking else ("Holds" if st == "holds" else "Partly"))
 
-# 7. Throughput scaling: reproduced (at our scale) if HEAR's best setting keeps at least 70% of
-#    the best native throughput at every full-node configuration we could run (2 and 4 nodes).
-#    "Best native" is Intel MPI's default or the same Allreduce chunked like HEAR's pipeline
-#    without encryption (our control), whichever is faster; without the control, the default.
+# 7. Throughput scaling: holds if HEAR's best setting keeps at least 70% of the best native
+#    throughput (default or chunked like HEAR, whichever is faster) at every full-node point.
 full = [r for r in sc if r["source"] == "Ours" and r["dtype"] == "int" and r["ppn"] == 20]
 pfull = [r for r in sc if r["source"] == "Paper" and r["dtype"] == "int" and r["ppn"] == 36]
 prange = f"{min(r['hear_pct'] for r in pfull):.0f}–{max(r['hear_pct'] for r in pfull):.0f}% of native, 2–32 nodes"
@@ -357,41 +399,61 @@ if len(full) < 2 or any(r["best_pct"] is None for r in full):
     add("Throughput scaling", "Fig 7", prange, "running", "pending", "Running")
 else:
     fair = [r["best_vs_best_native_pct"] if r["best_vs_best_native_pct"] is not None else r["best_pct"] for r in full]
-    full_sorted = sorted(full, key=lambda r: r["nodes"])
     txt = "; ".join(f"{r['nodes']} nodes: {r['best_pct']:.0f}% of default MPI"
                     + (f", {r['best_vs_best_native_pct']:.0f}% of chunked MPI" if r["best_vs_best_native_pct"] is not None else "")
-                    for r in full_sorted)
-    lo = min(fair)
-    add("Throughput scaling", "Fig 7", prange, txt,
-        "reproduced" if lo >= 70 else "partial", "Reproduced, up to 4 nodes" if lo >= 70 else "Partly")
+                    for r in sorted(full, key=lambda r: r["nodes"]))
+    lo, hi = min(fair), max(fair)
+    add("Throughput scaling", "Fig 7", prange, txt, "holds" if lo >= 70 else "partial",
+        "Holds, up to 4 nodes" if lo >= 70 else f"Partly: {lo:.0f}–{hi:.0f}% of equally chunked MPI")
 
-# 8. Latency scaling: reproduced (at our scale) if HEAR's 16-byte overhead stays within the
-#    paper's own spread (-21% to +14%) widened to +/-25% at every configuration we ran.
+# 8. Latency scaling: holds if, up to 20 ranks, the paper's per-call time scaled by r predicts
+#    our 16-byte overhead within 5 points at every configuration.
 lat = [r for r in sc if r["source"] == "Ours" and r["dtype"] == "int" and r["lat_overhead_pct"] is not None]
 plat = [r["lat_overhead_pct"] for r in sc if r["source"] == "Paper" and r["dtype"] == "int"]
-if len(lat) < 6:
+p8 = [r for r in PR if r["experiment"] == "Fig 8 latency overhead" and r["setting"].startswith("ours")
+      and int(r["setting"].split(", ")[1].split()[0]) <= 20 and r["error"] is not None]
+if len(lat) < 6 or not p8:
     add("Latency scaling", "Fig 8", f"{min(plat):+.0f}% to {max(plat):+.0f}%", "running", "pending", "Running")
 else:
+    worst = max(abs(r["error"]) for r in p8)
     vals = [r["lat_overhead_pct"] for r in lat]
-    ok = all(-25 <= v <= 25 for v in vals)
     add("Latency scaling", "Fig 8", f"{min(plat):+.0f}% to {max(plat):+.0f}% (2–1152 ranks)",
-        f"{min(vals):+.0f}% to {max(vals):+.0f}% (2–80 ranks)", "reproduced" if ok else "partial",
-        "Reproduced, up to 4 nodes" if ok else "Partly: overhead above the paper's")
+        f"{min(vals):+.0f}% to {max(vals):+.0f}% (2–80 ranks)", "holds" if worst <= 5 else "partial",
+        f"Holds; predicted within {worst:.0f} points" if worst <= 5 else "Partly")
 
-# 9. Training overhead: reproduced if each model's HEAR time is 100-150% of native and the
-#    models rank the same way as in the paper (ResNet-152 highest).
-ours80 = [r for r in dn if r["source"] == "Ours" and r["nranks"] == 80]
-pref = [r for r in ours80 if r["build"] == PRIMARY_BUILD] or ours80
-od = {r["model"]: r["hear_pct"] for r in pref}
+# 9. Training overhead (prefers job B: native and every libhear build in one job, at the largest
+#    rank count it ran). Holds if, with the clang build, every model is within 15 points of the
+#    paper and the models rank as in the paper. Partial if the clang predictions (written before
+#    job B) are within 10 points for every model, i.e. the compiler explains the gap.
+#    Not reproduced otherwise.
 pd_ = {r["model"]: r["hear_pct"] for r in dn if r["source"] == "Paper"}
-if len(od) < 3:
-    add("Deep-learning training overhead", "Fig 9", ", ".join(f"{k} {v}%" for k, v in pd_.items() if k != "GPT-3"), "running", "pending", "Running")
+jb_all = [r for r in dn if r["source"] == "Ours" and r.get("run") == "job B"]
+nB = max((r["nranks"] for r in jb_all), default=80)
+jb = [r for r in jb_all if r["nranks"] == nB]
+clang = {r["model"]: r["hear_pct"] for r in jb if r["build"] == "clang 9"}
+gcc9 = {r["model"]: r["hear_pct"] for r in (jb or dn) if r["source"] == "Ours" and r["nranks"] == nB and r["build"] == "GCC 9.3"}
+paper_txt = ", ".join(f"{k} {pd_[k]}%" for k in ("ResNet-152", "DLRM", "CosmoFlow") if k in pd_)
+if len(gcc9) < 3:
+    add("Deep-learning training overhead", "Fig 9", paper_txt, "running", "pending", "Running")
+elif len(clang) < 3:
+    same_order = sorted(gcc9, key=gcc9.get) == sorted((k for k in pd_ if k in gcc9), key=pd_.get)
+    add("Deep-learning training overhead", "Fig 9", paper_txt,
+        ", ".join(f"{k} {v}%" for k, v in gcc9.items()) + f" (GCC 9.3, {nB} ranks)",
+        "not_reproduced", "Not reproduced" + ("" if same_order else "; model ranking differs"))
 else:
-    same_order = sorted(od, key=od.get) == sorted((k for k in pd_ if k in od), key=pd_.get)
-    ok = all(100 <= v <= 150 for v in od.values()) and same_order
-    add("Deep-learning training overhead", "Fig 9", ", ".join(f"{k} {pd_[k]}%" for k in od),
-        ", ".join(f"{k} {v}%" for k, v in od.items()) + f" (80 ranks, {pref[0]['build']})", "reproduced" if ok else "partial",
-        "Reproduced, at 80 ranks" if ok else "Partly")
+    near = all(abs(clang[k] - pd_[k]) <= 15 for k in clang)
+    same_order = sorted(clang, key=clang.get) == sorted((k for k in pd_ if k in clang), key=pd_.get)
+    p9 = [r for r in PR if r["experiment"] == "Fig 9 training overhead" and r["error"] is not None
+          and "clang 9 build" in r["setting"] and r["setting"].split(", ")[1] == f"{nB} ranks"]
+    same_job = [r for r in p9 if "same-job" in r["setting"]]
+    p9 = same_job or p9
+    explained = len(p9) == 3 and all(abs(r["error"]) <= 10 for r in p9)
+    st = "holds" if near and same_order else ("partial" if explained else "not_reproduced")
+    add("Deep-learning training overhead", "Fig 9", paper_txt,
+        "clang 9: " + ", ".join(f"{k} {v}%" for k, v in clang.items()) + "; GCC 9.3: "
+        + ", ".join(f"{k} {v}%" for k, v in gcc9.items()) + f" ({nB} ranks, same job)", st,
+        {"holds": "Holds with clang", "partial": "Partly: the compiler explains the gap",
+         "not_reproduced": "Not reproduced"}[st])
 write("scorecard", card)
 
 stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
