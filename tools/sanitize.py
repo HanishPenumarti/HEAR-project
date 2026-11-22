@@ -5,6 +5,7 @@ Reads credentials.txt through remote.py and prints only file names and counts, n
 Usage: python sanitize.py <path> [<path> ...]      (exit code 1 if anything is left afterwards)
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +40,8 @@ for f in files(sys.argv[1:]):
     for secret, tag in REPL:
         if secret:
             new = new.replace(secret, tag)
+    # any other home directory too (the cluster path to the work directory can change)
+    new = re.sub(r"/home/(?!<user>)[^/\s\"']+/", "/home/<user>/", new)
     if new != text:
         open(f, "w", encoding="utf-8", newline="").write(new)
         changed += 1
