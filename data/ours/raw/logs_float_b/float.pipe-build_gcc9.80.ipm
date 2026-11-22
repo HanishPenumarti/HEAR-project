@@ -1,0 +1,43 @@
+Intel(R) MPI Library Version 2018 Update 2
+
+Summary MPI Statistics
+Stats format: region
+Stats scope : full
+
+################################################################################
+#
+# command : /home/<user>/BT2024190/hear_repro/build/bin/osu_allreduce_float (completed)
+# host    : compute01.local/x86_64_Linux    mpi_tasks : 80 on 4 nodes
+# start   : 11/20/26/21:17:56               wallclock : 175.833632 sec
+# stop    : 11/20/26/21:20:52               %comm     : 85.99
+# gbytes  : 0.00000e+00 total               gflop/sec : NA
+#
+################################################################################
+# region  : *   [ntasks] = 80
+#
+#                         [total]       <avg>         min           max
+# entries                 80            1             1             1             
+# wallclock               14053         175.662       175.604       175.834       
+# user                    13450.3       168.129       150.074       173.088       
+# system                  408.408       5.1051        1.98966       7.85855       
+# mpi                     12084.2       151.053       142.352       152.098       
+# %comm                                 85.9907       80.9692       86.6096       
+# gflop/sec               NA            NA            NA            NA 
+# gbytes                  0             0             0             0             
+#
+#
+#                           [time]        [calls]       <%mpi>        <%wall>
+# MPI_Wait                  11265         396800        93.22         80.16         
+# MPI_Barrier               479.533       24960         3.97          3.41          
+# MPI_Iallreduce            237.775       396800        1.97          1.69          
+# MPI_Init                  76.8702       80            0.64          0.55          
+# MPI_Bcast                 16.6928       80            0.14          0.12          
+# MPI_Allgather             7.51734       80            0.06          0.05          
+# MPI_Scan                  0.754562      240           0.01          0.01          
+# MPI_Comm_size             0.0428772     396960        0.00          0.00          
+# MPI_Comm_rank             0.0424306     397280        0.00          0.00          
+# MPI_Type_size             0.025187      421600        0.00          0.00          
+# MPI_Wtime                 0.00645065    49600         0.00          0.00          
+# MPI_Finalize              0.000242472   80            0.00          0.00          
+# MPI_TOTAL                 12084.2       2.08456e+06   100.00        85.99         
+################################################################################

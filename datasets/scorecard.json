@@ -68,9 +68,9 @@
    "result": "Deep-learning training overhead",
    "where": "Fig 9",
    "paper": "ResNet-152 131.2%, DLRM 117.3%, CosmoFlow 111.3%",
-   "ours": "clang 9: CosmoFlow 108.3%, DLRM 136.4%, ResNet-152 146.1%; GCC 9.3: CosmoFlow 138.0%, DLRM 266.7%, ResNet-152 285.4% (20 ranks on 1 node, same job)",
+   "ours": "clang 9: CosmoFlow 125.5%, DLRM 148.7%, ResNet-152 82.3%; GCC 9.3: CosmoFlow 170.3%, DLRM 180.5%, ResNet-152 144.3% (80 ranks on 4 nodes, same job)",
    "status": "not_reproduced",
-   "verdict": "Not reproduced; with clang 2 of 3 within 15 points of the paper, same ranking"
+   "verdict": "Not reproduced; with clang 1 of 3 within 15 points of the paper"
   }
  ],
  "meta": [

@@ -1,0 +1,39 @@
+Intel(R) MPI Library Version 2018 Update 2
+
+Summary MPI Statistics
+Stats format: region
+Stats scope : full
+
+################################################################################
+#
+# command : /home/<user>/BT2024190/hear_repro/build/bin/dlrm (completed)
+# host    : compute01.local/x86_64_Linux    mpi_tasks : 80 on 4 nodes
+# start   : 11/20/26/20:20:00               wallclock : 59.697663 sec
+# stop    : 11/20/26/20:21:00               %comm     : 98.33
+# gbytes  : 0.00000e+00 total               gflop/sec : NA
+#
+################################################################################
+# region  : *   [ntasks] = 80
+#
+#                         [total]       <avg>         min           max
+# entries                 80            1             1             1             
+# wallclock               4759.02       59.4877       59.4234       59.6977       
+# user                    4534.3        56.6788       50.4626       57.5167       
+# system                  28.804        0.360049      0.275188      0.492313      
+# mpi                     4679.61       58.4951       55.9715       58.919        
+# %comm                                 98.3315       93.8549       98.7945       
+# gflop/sec               NA            NA            NA            NA 
+# gbytes                  0             0             0             0             
+#
+#
+#                           [time]        [calls]       <%mpi>        <%wall>
+# MPI_Allreduce             2511.25       32000         53.66         52.77         
+# MPI_Alltoall              2079.58       32000         44.44         43.70         
+# MPI_Init                  83.695        80            1.79          1.76          
+# MPI_Barrier               5.09          80            0.11          0.11          
+# MPI_Finalize              0.00031662    80            0.00          0.00          
+# MPI_Wtime                 3.43323e-05   160           0.00          0.00          
+# MPI_Comm_rank             6.19888e-06   80            0.00          0.00          
+# MPI_Comm_size             5.00679e-06   80            0.00          0.00          
+# MPI_TOTAL                 4679.61       64560         100.00        98.33         
+################################################################################

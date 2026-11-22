@@ -114,6 +114,66 @@
    "source": "Ours",
    "model": "CosmoFlow",
    "nranks": 80,
+   "run": "job B",
+   "build": "none: native MPI chunked like HEAR",
+   "native_s": 1.26,
+   "hear_s": 1.288,
+   "hear_pct": 102.2
+  },
+  {
+   "source": "Ours",
+   "model": "CosmoFlow",
+   "nranks": 80,
+   "run": "job B",
+   "build": "clang 9",
+   "native_s": 1.26,
+   "hear_s": 1.581,
+   "hear_pct": 125.5
+  },
+  {
+   "source": "Ours",
+   "model": "CosmoFlow",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 4.8.5",
+   "native_s": 1.26,
+   "hear_s": 2.552,
+   "hear_pct": 202.6
+  },
+  {
+   "source": "Ours",
+   "model": "CosmoFlow",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 9.3",
+   "native_s": 1.26,
+   "hear_s": 2.146,
+   "hear_pct": 170.3
+  },
+  {
+   "source": "Ours",
+   "model": "CosmoFlow",
+   "nranks": 80,
+   "run": "job B",
+   "build": "clang 9, synchronous",
+   "native_s": 1.26,
+   "hear_s": 1.427,
+   "hear_pct": 113.3
+  },
+  {
+   "source": "Ours",
+   "model": "CosmoFlow",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 9.3, synchronous",
+   "native_s": 1.26,
+   "hear_s": 1.835,
+   "hear_pct": 145.6
+  },
+  {
+   "source": "Ours",
+   "model": "CosmoFlow",
+   "nranks": 80,
    "run": "jobs P2-P3",
    "build": "GCC 4.8.5",
    "native_s": 1.211,
@@ -204,6 +264,66 @@
    "source": "Ours",
    "model": "DLRM",
    "nranks": 80,
+   "run": "job B",
+   "build": "none: native MPI chunked like HEAR",
+   "native_s": 0.2918,
+   "hear_s": 0.4034,
+   "hear_pct": 138.2
+  },
+  {
+   "source": "Ours",
+   "model": "DLRM",
+   "nranks": 80,
+   "run": "job B",
+   "build": "clang 9",
+   "native_s": 0.2918,
+   "hear_s": 0.434,
+   "hear_pct": 148.7
+  },
+  {
+   "source": "Ours",
+   "model": "DLRM",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 4.8.5",
+   "native_s": 0.2918,
+   "hear_s": 0.6665,
+   "hear_pct": 228.4
+  },
+  {
+   "source": "Ours",
+   "model": "DLRM",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 9.3",
+   "native_s": 0.2918,
+   "hear_s": 0.5266,
+   "hear_pct": 180.5
+  },
+  {
+   "source": "Ours",
+   "model": "DLRM",
+   "nranks": 80,
+   "run": "job B",
+   "build": "clang 9, synchronous",
+   "native_s": 0.2918,
+   "hear_s": 0.314,
+   "hear_pct": 107.6
+  },
+  {
+   "source": "Ours",
+   "model": "DLRM",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 9.3, synchronous",
+   "native_s": 0.2918,
+   "hear_s": 0.4923,
+   "hear_pct": 168.7
+  },
+  {
+   "source": "Ours",
+   "model": "DLRM",
+   "nranks": 80,
    "run": "jobs P2-P3",
    "build": "GCC 4.8.5",
    "native_s": 0.2811,
@@ -289,6 +409,66 @@
    "native_s": 10.91,
    "hear_s": 17.88,
    "hear_pct": 163.9
+  },
+  {
+   "source": "Ours",
+   "model": "ResNet-152",
+   "nranks": 80,
+   "run": "job B",
+   "build": "none: native MPI chunked like HEAR",
+   "native_s": 14.68,
+   "hear_s": 7.857,
+   "hear_pct": 53.5
+  },
+  {
+   "source": "Ours",
+   "model": "ResNet-152",
+   "nranks": 80,
+   "run": "job B",
+   "build": "clang 9",
+   "native_s": 14.68,
+   "hear_s": 12.08,
+   "hear_pct": 82.3
+  },
+  {
+   "source": "Ours",
+   "model": "ResNet-152",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 4.8.5",
+   "native_s": 14.68,
+   "hear_s": 26.38,
+   "hear_pct": 179.7
+  },
+  {
+   "source": "Ours",
+   "model": "ResNet-152",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 9.3",
+   "native_s": 14.68,
+   "hear_s": 21.18,
+   "hear_pct": 144.3
+  },
+  {
+   "source": "Ours",
+   "model": "ResNet-152",
+   "nranks": 80,
+   "run": "job B",
+   "build": "clang 9, synchronous",
+   "native_s": 14.68,
+   "hear_s": 15.4,
+   "hear_pct": 104.9
+  },
+  {
+   "source": "Ours",
+   "model": "ResNet-152",
+   "nranks": 80,
+   "run": "job B",
+   "build": "GCC 9.3, synchronous",
+   "native_s": 14.68,
+   "hear_s": 17.53,
+   "hear_pct": 119.4
   },
   {
    "source": "Ours",

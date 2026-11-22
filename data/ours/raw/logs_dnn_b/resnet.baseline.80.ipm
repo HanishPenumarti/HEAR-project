@@ -1,0 +1,38 @@
+Intel(R) MPI Library Version 2018 Update 2
+
+Summary MPI Statistics
+Stats format: region
+Stats scope : full
+
+################################################################################
+#
+# command : /home/<user>/BT2024190/hear_repro/build/bin/resnet_short (completed)
+# host    : compute01.local/x86_64_Linux    mpi_tasks : 80 on 4 nodes
+# start   : 11/20/26/20:30:46               wallclock : 227.001429 sec
+# stop    : 11/20/26/20:34:33               %comm     : 97.62
+# gbytes  : 0.00000e+00 total               gflop/sec : NA
+#
+################################################################################
+# region  : *   [ntasks] = 80
+#
+#                         [total]       <avg>         min           max
+# entries                 80            1             1             1             
+# wallclock               18083.1       226.039       225.227       227.001       
+# user                    17110.3       213.879       137.417       217.478       
+# system                  276.386       3.45483       1.459         6.98908       
+# mpi                     17652.1       220.651       219.856       221.624       
+# %comm                                 97.6165       97.5518       97.6333       
+# gflop/sec               NA            NA            NA            NA 
+# gbytes                  0             0             0             0             
+#
+#
+#                           [time]        [calls]       <%mpi>        <%wall>
+# MPI_Allreduce             17556.9       12000         99.46         97.09         
+# MPI_Init                  90.4971       80            0.51          0.50          
+# MPI_Barrier               4.67145       80            0.03          0.03          
+# MPI_Finalize              0.000267744   80            0.00          0.00          
+# MPI_Wtime                 2.6226e-05    160           0.00          0.00          
+# MPI_Comm_rank             8.10623e-06   80            0.00          0.00          
+# MPI_Comm_size             5.24521e-06   80            0.00          0.00          
+# MPI_TOTAL                 17652.1       12560         100.00        97.62         
+################################################################################

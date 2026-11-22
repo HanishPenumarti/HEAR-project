@@ -1,0 +1,1 @@
+2026-11-21 02:00:46 mpirun -n 80 -ppn 20 -hosts compute01.local,compute02.local,compute03.local,compute04.local -genv I_MPI_STATS ipm -genv I_MPI_STATS_FILE /home/<user>/BT2024190/hear_repro/results/perf/logs_dnn_b/resnet.baseline.80.ipm /home/<user>/BT2024190/hear_repro/build/bin/resnet_short
