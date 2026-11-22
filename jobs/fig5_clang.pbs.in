@@ -1,0 +1,6 @@
+#!/bin/sh
+#PBS -q workq
+#PBS -l select=1:ncpus=20:mpiprocs=1:host=compute07
+#PBS -l place=excl
+#PBS -l walltime=03:00:00
+bash @ROOT@/jobs/fig5_clang.sh @ROOT@
