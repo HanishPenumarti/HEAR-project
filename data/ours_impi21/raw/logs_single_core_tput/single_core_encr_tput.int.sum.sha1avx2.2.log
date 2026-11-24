@@ -1,0 +1,109 @@
+Buffer size: 8 Bytes
+Dtype: int
+Op: sum
+Func: sha1avx2
+Avg encryption time: 3.9146e-07 sec.
+Avg encryption throughput: 0.0204363 Gbytes/sec.
+Avg decryption time: 1.96815e-07 sec.
+Avg decryption throughput: 0.0406473 Gbytes/sec.
+*** Error in `/home/<user>/BT2024190/hear_repro/build/bin/encr_perf_test': free(): invalid next size (fast): 0x0000000002006080 ***
+======= Backtrace: =========
+/lib64/libc.so.6(+0x7c619)[0x2b327c5da619]
+/home/<user>/BT2024190/hear_repro/build/bin/encr_perf_test[0x40161a]
+/lib64/libc.so.6(__libc_start_main+0xf5)[0x2b327c57fc05]
+/home/<user>/BT2024190/hear_repro/build/bin/encr_perf_test[0x401cdc]
+======= Memory map: ========
+00400000-00405000 r-xp 00000000 00:27 7653943467                         /home/<user>/BT2024190/hear_repro/build/bin/encr_perf_test
+00605000-00606000 r--p 00005000 00:27 7653943467                         /home/<user>/BT2024190/hear_repro/build/bin/encr_perf_test
+00606000-00607000 rw-p 00006000 00:27 7653943467                         /home/<user>/BT2024190/hear_repro/build/bin/encr_perf_test
+00607000-00609000 rw-p 00000000 00:00 0 
+02006000-02027000 rw-p 00000000 00:00 0                                  [heap]
+2b327b447000-2b327b468000 r-xp 00000000 08:03 1242                       /usr/lib64/ld-2.17.so
+2b327b468000-2b327b46c000 rw-p 00000000 00:00 0 
+2b327b483000-2b327b48e000 rw-p 00000000 00:00 0 
+2b327b668000-2b327b669000 r--p 00021000 08:03 1242                       /usr/lib64/ld-2.17.so
+2b327b669000-2b327b66a000 rw-p 00022000 08:03 1242                       /usr/lib64/ld-2.17.so
+2b327b66a000-2b327b66b000 rw-p 00000000 00:00 0 
+2b327b66b000-2b327b89f000 r-xp 00000000 08:03 2243                       /usr/lib64/libcrypto.so.1.0.2k
+2b327b89f000-2b327ba9f000 ---p 00234000 08:03 2243                       /usr/lib64/libcrypto.so.1.0.2k
+2b327ba9f000-2b327babb000 r--p 00234000 08:03 2243                       /usr/lib64/libcrypto.so.1.0.2k
+2b327babb000-2b327bac8000 rw-p 00250000 08:03 2243                       /usr/lib64/libcrypto.so.1.0.2k
+2b327bac8000-2b327bacc000 rw-p 00000000 00:00 0 
+2b327bacc000-2b327bb33000 r-xp 00000000 08:03 2245                       /usr/lib64/libssl.so.1.0.2k
+2b327bb33000-2b327bd33000 ---p 00067000 08:03 2245                       /usr/lib64/libssl.so.1.0.2k
+2b327bd33000-2b327bd37000 r--p 00067000 08:03 2245                       /usr/lib64/libssl.so.1.0.2k
+2b327bd37000-2b327bd3e000 rw-p 0006b000 08:03 2245                       /usr/lib64/libssl.so.1.0.2k
+2b327bd3e000-2b327be27000 r-xp 00000000 08:03 1580                       /usr/lib64/libstdc++.so.6.0.19
+2b327be27000-2b327c027000 ---p 000e9000 08:03 1580                       /usr/lib64/libstdc++.so.6.0.19
+2b327c027000-2b327c02f000 r--p 000e9000 08:03 1580                       /usr/lib64/libstdc++.so.6.0.19
+2b327c02f000-2b327c031000 rw-p 000f1000 08:03 1580                       /usr/lib64/libstdc++.so.6.0.19
+2b327c031000-2b327c046000 rw-p 00000000 00:00 0 
+2b327c046000-2b327c147000 r-xp 00000000 08:03 1257                       /usr/lib64/libm-2.17.so
+2b327c147000-2b327c346000 ---p 00101000 08:03 1257                       /usr/lib64/libm-2.17.so
+2b327c346000-2b327c347000 r--p 00100000 08:03 1257                       /usr/lib64/libm-2.17.so
+2b327c347000-2b327c348000 rw-p 00101000 08:03 1257                       /usr/lib64/libm-2.17.so
+2b327c348000-2b327c35d000 r-xp 00000000 08:03 79                         /usr/lib64/libgcc_s-4.8.5-20150702.so.1
+2b327c35d000-2b327c55c000 ---p 00015000 08:03 79                         /usr/lib64/libgcc_s-4.8.5-20150702.so.1
+2b327c55c000-2b327c55d000 r--p 00014000 08:03 79                         /usr/lib64/libgcc_s-4.8.5-20150702.so.1
+2b327c55d000-2b327c55e000 rw-p 00015000 08:03 79                         /usr/lib64/libgcc_s-4.8.5-20150702.so.1
+2b327c55e000-2b327c716000 r-xp 00000000 08:03 1249                       /usr/lib64/libc-2.17.so
+2b327c716000-2b327c916000 ---p 001b8000 08:03 1249                       /usr/lib64/libc-2.17.so
+2b327c916000-2b327c91a000 r--p 001b8000 08:03 1249                       /usr/lib64/libc-2.17.so
+2b327c91a000-2b327c91c000 rw-p 001bc000 08:03 1249                       /usr/lib64/libc-2.17.so
+2b327c91c000-2b327c921000 rw-p 00000000 00:00 0 
+2b327c921000-2b327c923000 r-xp 00000000 08:03 1255                       /usr/lib64/libdl-2.17.so
+2b327c923000-2b327cb23000 ---p 00002000 08:03 1255                       /usr/lib64/libdl-2.17.so
+2b327cb23000-2b327cb24000 r--p 00002000 08:03 1255                       /usr/lib64/libdl-2.17.so
+2b327cb24000-2b327cb25000 rw-p 00003000 08:03 1255                       /usr/lib64/libdl-2.17.so
+2b327cb25000-2b327cb3a000 r-xp 00000000 08:03 1629                       /usr/lib64/libz.so.1.2.7
+2b327cb3a000-2b327cd39000 ---p 00015000 08:03 1629                       /usr/lib64/libz.so.1.2.7
+2b327cd39000-2b327cd3a000 r--p 00014000 08:03 1629                       /usr/lib64/libz.so.1.2.7
+2b327cd3a000-2b327cd3b000 rw-p 00015000 08:03 1629                       /usr/lib64/libz.so.1.2.7
+2b327cd3b000-2b327cd85000 r-xp 00000000 08:03 2252                       /usr/lib64/libgssapi_krb5.so.2.2
+2b327cd85000-2b327cf85000 ---p 0004a000 08:03 2252                       /usr/lib64/libgssapi_krb5.so.2.2
+2b327cf85000-2b327cf86000 r--p 0004a000 08:03 2252                       /usr/lib64/libgssapi_krb5.so.2.2
+2b327cf86000-2b327cf88000 rw-p 0004b000 08:03 2252                       /usr/lib64/libgssapi_krb5.so.2.2
+2b327cf88000-2b327d060000 r-xp 00000000 08:03 2262                       /usr/lib64/libkrb5.so.3.3
+2b327d060000-2b327d25f000 ---p 000d8000 08:03 2262                       /usr/lib64/libkrb5.so.3.3
+2b327d25f000-2b327d26d000 r--p 000d7000 08:03 2262                       /usr/lib64/libkrb5.so.3.3
+2b327d26d000-2b327d270000 rw-p 000e5000 08:03 2262                       /usr/lib64/libkrb5.so.3.3
+2b327d270000-2b327d273000 r-xp 00000000 08:03 1649                       /usr/lib64/libcom_err.so.2.1
+2b327d273000-2b327d472000 ---p 00003000 08:03 1649                       /usr/lib64/libcom_err.so.2.1
+2b327d472000-2b327d473000 r--p 00002000 08:03 1649                       /usr/lib64/libcom_err.so.2.1
+2b327d473000-2b327d474000 rw-p 00003000 08:03 1649                       /usr/lib64/libcom_err.so.2.1
+2b327d474000-2b327d4a5000 r-xp 00000000 08:03 2256                       /usr/lib64/libk5crypto.so.3.1
+2b327d4a5000-2b327d6a4000 ---p 00031000 08:03 2256                       /usr/lib64/libk5crypto.so.3.1
+2b327d6a4000-2b327d6a6000 r--p 00030000 08:03 2256                       /usr/lib64/libk5crypto.so.3.1
+2b327d6a6000-2b327d6a7000 rw-p 00032000 08:03 2256                       /usr/lib64/libk5crypto.so.3.1
+2b327d6a7000-2b327d6b4000 r-xp 00000000 08:03 2264                       /usr/lib64/libkrb5support.so.0.1
+2b327d6b4000-2b327d8b3000 ---p 0000d000 08:03 2264                       /usr/lib64/libkrb5support.so.0.1
+2b327d8b3000-2b327d8b4000 r--p 0000c000 08:03 2264                       /usr/lib64/libkrb5support.so.0.1
+2b327d8b4000-2b327d8b5000 rw-p 0000d000 08:03 2264                       /usr/lib64/libkrb5support.so.0.1
+2b327d8b5000-2b327d8b8000 r-xp 00000000 08:03 2048                       /usr/lib64/libkeyutils.so.1.5
+2b327d8b8000-2b327dab7000 ---p 00003000 08:03 2048                       /usr/lib64/libkeyutils.so.1.5
+2b327dab7000-2b327dab8000 r--p 00002000 08:03 2048                       /usr/lib64/libkeyutils.so.1.5
+2b327dab8000-2b327dab9000 rw-p 00003000 08:03 2048                       /usr/lib64/libkeyutils.so.1.5
+2b327dab9000-2b327dacf000 r-xp 00000000 08:03 1277                       /usr/lib64/libresolv-2.17.so
+2b327dacf000-2b327dccf000 ---p 00016000 08:03 1277                       /usr/lib64/libresolv-2.17.so
+2b327dccf000-2b327dcd0000 r--p 00016000 08:03 1277                       /usr/lib64/libresolv-2.17.so
+2b327dcd0000-2b327dcd1000 rw-p 00017000 08:03 1277                       /usr/lib64/libresolv-2.17.so
+2b327dcd1000-2b327dcd3000 rw-p 00000000 00:00 0 
+2b327dcd3000-2b327dcea000 r-xp 00000000 08:03 1275                       /usr/lib64/libpthread-2.17.so
+2b327dcea000-2b327dee9000 ---p 00017000 08:03 1275                       /usr/lib64/libpthread-2.17.so
+2b327dee9000-2b327deea000 r--p 00016000 08:03 1275                       /usr/lib64/libpthread-2.17.so
+2b327deea000-2b327deeb000 rw-p 00017000 08:03 1275                       /usr/lib64/libpthread-2.17.so
+2b327deeb000-2b327deef000 rw-p 00000000 00:00 0 
+2b327deef000-2b327df13000 r-xp 00000000 08:03 1626                       /usr/lib64/libselinux.so.1
+2b327df13000-2b327e112000 ---p 00024000 08:03 1626                       /usr/lib64/libselinux.so.1
+2b327e112000-2b327e113000 r--p 00023000 08:03 1626                       /usr/lib64/libselinux.so.1
+2b327e113000-2b327e114000 rw-p 00024000 08:03 1626                       /usr/lib64/libselinux.so.1
+2b327e114000-2b327e116000 rw-p 00000000 00:00 0 
+2b327e116000-2b327e176000 r-xp 00000000 08:03 1617                       /usr/lib64/libpcre.so.1.2.0
+2b327e176000-2b327e376000 ---p 00060000 08:03 1617                       /usr/lib64/libpcre.so.1.2.0
+2b327e376000-2b327e377000 r--p 00060000 08:03 1617                       /usr/lib64/libpcre.so.1.2.0
+2b327e377000-2b327e378000 rw-p 00061000 08:03 1617                       /usr/lib64/libpcre.so.1.2.0
+2b3280000000-2b3280021000 rw-p 00000000 00:00 0 
+2b3280021000-2b3284000000 ---p 00000000 00:00 0 
+7ffee1f4d000-7ffee1f6e000 rw-p 00000000 00:00 0                          [stack]
+7ffee1fa1000-7ffee1fa3000 r-xp 00000000 00:00 0                          [vdso]
+ffffffffff600000-ffffffffff601000 r-xp 00000000 00:00 0                  [vsyscall]

@@ -1,0 +1,1 @@
+2026-11-25 01:33:36 mpirun -n 72 -ppn 18 -hosts compute01.local,compute02.local,compute03.local,compute04.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build/lib/libchunk.so -genv CHUNK_BLOCK_SIZE 262144 /home/<user>/BT2024190/hear_repro/build/bin/cosmoflow

@@ -1,0 +1,8 @@
+Buffer size: 512 Bytes
+Dtype: int
+Op: sum
+Func: sha1sse2
+Avg encryption time: 1.20903e-05 sec.
+Avg encryption throughput: 0.042348 Gbytes/sec.
+Avg decryption time: 6.0254e-06 sec.
+Avg decryption throughput: 0.0849737 Gbytes/sec.

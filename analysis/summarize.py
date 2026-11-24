@@ -7,6 +7,7 @@ Every metric is computed the way the authors' plotting scripts compute it.
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -15,10 +16,12 @@ import pandas as pd
 
 DATA, AUTH_ACC, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 PPN = {"paper": 36, "ours": 20}          # cores per node used for full-node runs
+# subdirectory of <data_dir> holding our CSVs: "ours" (Intel MPI 2018), "ours_impi21" (2021.7)
+OURS = os.environ.get("HEAR_OURS_DIR", "ours")
 
 
 def load(src, name):
-    p = DATA / ("authors" if src == "paper" else "ours") / f"{name}.csv"
+    p = DATA / ("authors" if src == "paper" else OURS) / f"{name}.csv"
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
 
 
@@ -52,7 +55,7 @@ prec = {}
 for op, suffix in (("addition", "addition_combined"), ("multiplication", "multiplication_new")):
     for bits, name in ((11, "FP16"), (24, "FP32"), (53, "FP64")):
         fname = f"{bits}_float_{suffix}.csv"
-        a, o = AUTH_ACC / fname, DATA / "ours" / "accuracy" / fname
+        a, o = AUTH_ACC / fname, DATA / OURS / "accuracy" / fname
         entry = {"paper": acc_stats(a) if a.exists() else None,
                  "ours": acc_stats(o) if o.exists() else None}
         if a.exists() and o.exists():
@@ -66,7 +69,7 @@ res["precision"] = prec
 
 # ---------------- §5.3.1 security ---------------------------------------------------
 sec = {"paper": {"min": 2.38e-7, "max": 3.58e-7, "avg": 3.57e-7, "uniform": 1.19e-7}}
-tot = DATA / "ours" / "security" / "mantissas_total.csv"
+tot = DATA / OURS / "security" / "mantissas_total.csv"
 if tot.exists():
     df = pd.read_csv(tot)                         # header Index,Key,Value; rows i,count
     k = df["Key"] / 2 ** 23
@@ -137,7 +140,8 @@ def scaling(src, dtype):
     rows = []
     for n in sorted(df["nranks"].unique()):
         d = df[df.nranks == n]
-        ppn = n // 2 if n <= 2 * full else full
+        # up to 2 full nodes: 2 nodes; beyond: full nodes, or 4 nodes when PPN is not full (72 = 4 x 18)
+        ppn = n // 2 if n <= 2 * full else (full if n % full == 0 else n // 4)
         nodes = n // ppn
         r = {"nranks": int(n), "ppn": int(ppn), "nodes": int(nodes)}
         big = d[d.msgsize == 16777216]

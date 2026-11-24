@@ -1,0 +1,1 @@
+2026-11-25 01:38:06 mpirun -n 72 -ppn 18 -hosts compute01.local,compute02.local,compute03.local,compute04.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build_clang/lib/libhear_release_mpool.so -genv HEAR_ENABLE_AESNI 1 -genv HEAR_MPOOL_SBUF_LEN 33554432 /home/<user>/BT2024190/hear_repro/build/bin/cosmoflow
