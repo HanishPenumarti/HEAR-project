@@ -1,0 +1,22 @@
+== 2026-11-24 20:54:04 job 31645.master.local on compute01.local compute02.local
+mpirun: /home/<user>/BT2024190/hear_repro/deps/impi2021/bin/mpirun
+Intel(R) MPI Library for Linux* OS, Version 2021.7 Build 20221022 (id: f7b29a2495)
+libmpi used by OSU:
+	libmpicxx.so.12 => /home/<user>/BT2024190/hear_repro/deps/impi2021/lib/libmpicxx.so.12 (0x00002b8cc204d000)
+	libmpifort.so.12 => /home/<user>/BT2024190/hear_repro/deps/impi2021/lib/libmpifort.so.12 (0x00002b8cc226e000)
+	libmpi.so.12 => /home/<user>/BT2024190/hear_repro/deps/impi2021/lib/libmpi.so.12 (0x00002b8cc2622000)
+== functional check (16 B and 16 MiB, 2 ranks, provider mlx), with I_MPI_DEBUG=5
+mlx failed; falling back to verbs;ofi_rxm
+== 16 MiB int Allreduce, 40 ranks, Intel MPI 2021 defaults
+20:58:05 rc=255 default.baseline.40.1.log                                  
+20:59:06 rc=255 default.chunked.40.1.log                                   
+21:00:06 rc=255 default.sync.40.1.log                                      
+21:01:06 rc=255 default.pipe.40.1.log                                      
+== same, background progress on (one helper thread per rank), 40 ranks
+21:03:06 rc=255 async.baseline.40.1.log                                    
+21:04:07 rc=255 async.chunked.40.1.log                                     
+21:05:07 rc=255 async.sync.40.1.log                                        
+21:06:07 rc=255 async.pipe.40.1.log                                        
+== background progress with 2 spare cores per node: 36 ranks (18 per node)
+21:07:07 rc=255 async.baseline.36.1.log                                    
+21:08:07 rc=255 async.chunked.36.1.log                                     
