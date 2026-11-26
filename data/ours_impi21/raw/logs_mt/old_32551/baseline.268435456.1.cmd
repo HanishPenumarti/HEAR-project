@@ -1,0 +1,1 @@
+2026-11-26 17:36:25 mpirun -n 4 -ppn 1 -hosts compute01.local,compute02.local,compute06.local,compute00.local  /home/<user>/BT2024190/hear_repro/build/bin/osu_allreduce_int -m 268435456:268435456 -f -i 100 -x 5 -M 2147483648

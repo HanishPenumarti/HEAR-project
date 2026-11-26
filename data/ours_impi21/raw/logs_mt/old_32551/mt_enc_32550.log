@@ -1,0 +1,24 @@
+== 2026-11-26 17:32:55 job 32550.master.local on compute01.local compute02.local compute06.local compute00.local
+== Intel(R) MPI Library for Linux* OS, Version 2021.7 Build 20221022 (id: f7b29a2495); FI_PROVIDER=verbs;ofi_rxm; bootstrap=ssh
+patching file src/hear.cpp
+make: Warning: File `Makefile' has modification time 734 s in the future
+make: warning:  Clock skew detected.  Your build may be incomplete.
+make hear_mpool_only FAILED
+make: Warning: File `Makefile' has modification time 734 s in the future
+mpicxx -cxx=/home/<user>/BT2024190/hear_repro/deps/llvm9/bin/clang++ -pthread -I/home/<user>/BT2024190/hear_repro/build_mt/libhear/include/ -std=c++11 -O3 -ffast-math -march=native -lcrypto -lssl -D HEAR_THREADS=1 -D AESNI=1 -maes -Wno-narrowing -D USE_MPOOL=1 -std=c++11 -O3 -ffast-math -march=native -lcrypto -lssl -D HEAR_THREADS=1 -fPIC -o mpool.po -c /home/<user>/BT2024190/hear_repro/build_mt/libhear/src//mpool.cpp
+clang-9: warning: -lcrypto: 'linker' input unused [-Wunused-command-line-argument]
+clang-9: warning: -lssl: 'linker' input unused [-Wunused-command-line-argument]
+clang-9: warning: -lcrypto: 'linker' input unused [-Wunused-command-line-argument]
+clang-9: warning: -lssl: 'linker' input unused [-Wunused-command-line-argument]
+mpicxx -cxx=/home/<user>/BT2024190/hear_repro/deps/llvm9/bin/clang++ -pthread -I/home/<user>/BT2024190/hear_repro/build_mt/libhear/include/ -std=c++11 -O3 -ffast-math -march=native -lcrypto -lssl -D HEAR_THREADS=1 -D AESNI=1 -maes -Wno-narrowing -D USE_MPOOL=1 -std=c++11 -O3 -ffast-math -march=native -lcrypto -lssl -D HEAR_THREADS=1 -fPIC -o encrypt.po -c /home/<user>/BT2024190/hear_repro/build_mt/libhear/src//encrypt.cpp
+clang-9: warning: -lcrypto: 'linker' input unused [-Wunused-command-line-argument]
+clang-9: warning: -lssl: 'linker' input unused [-Wunused-command-line-argument]
+clang-9: warning: -lcrypto: 'linker' input unused [-Wunused-command-line-argument]
+clang-9: warning: -lssl: 'linker' input unused [-Wunused-command-line-argument]
+In file included from /home/<user>/BT2024190/hear_repro/build_mt/libhear/src//encrypt.cpp:3:
+/home/<user>/BT2024190/hear_repro/build_mt/libhear/include/encrypt.hpp:8:10: fatal error: 'openssl/sha.h' file not found
+#include <openssl/sha.h>
+         ^~~~~~~~~~~~~~~
+1 error generated.
+make: *** [encrypt.po] Error 1
+build failed

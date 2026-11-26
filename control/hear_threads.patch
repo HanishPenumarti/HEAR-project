@@ -1,0 +1,62 @@
+--- a/src/hear.cpp
++++ b/src/hear.cpp
+@@ -18,6 +18,30 @@
+ #include "encrypt.hpp"
+ #include "hear.hpp"
+ 
++#ifdef HEAR_THREADS
++/*
++ * Not in the paper (our experiment): split one rank's MPI_INT + MPI_SUM encryption and
++ * decryption across HEAR_ENCRYPT_THREADS threads. Each element's noise depends only on
++ * k_n + k_s[...] + its index, so a chunk starting at element `lo` is processed by the
++ * unmodified routine with k_n + lo: the ciphertext is bit-identical to the 1-thread one.
++ * Chunks are multiples of 4 elements (16 B), so the routines' aligned SSE loads stay aligned.
++ */
++#include <thread>
++#include <algorithm>
++#include <cstdlib>
++
++static void hear_parallel_for(int nthreads, int count, const std::function<void(int, int)> &f)
++{
++    int per = std::max(4, (((count + nthreads - 1) / nthreads) + 3) & ~3);   /* ceil, then x4 */
++    std::vector<std::thread> workers;
++    for (int lo = per; lo < count && (int)workers.size() < nthreads - 1; lo += per)
++        workers.emplace_back(f, lo, std::min(per, count - lo));
++    f(0, std::min(per, count));          /* the calling thread does the first chunk */
++    for (auto &w : workers)
++        w.join();
++}
++#endif
++
+ /*
+  * We need at least two pre-allocated buffers to enable pipelining,
+  * i.e., memcopy + de-/en-cryption overlapped with communication.
+@@ -120,6 +144,28 @@
+     }
+ #endif
+ 
++#ifdef HEAR_THREADS
++    if (const char* env = std::getenv("HEAR_ENCRYPT_THREADS")) {
++        const int nt = std::atoi(env);
++        const int min_count = 65536;      /* below 256 KiB a single thread is used */
++        if (nt > 1) {
++            auto enc = this->encrypt_block_int_sum;
++            auto dec = this->decrypt_block_int_sum;
++            this->encrypt_block_int_sum = [enc, nt, min_count](unsigned int *out, const unsigned int *in,
++                    int count, int rank, std::vector<unsigned int> &k_s, unsigned int k_n, bool is_edge) {
++                if (count < min_count) { enc(out, in, count, rank, k_s, k_n, is_edge); return; }
++                hear_parallel_for(nt, count, [&](int lo, int n) {
++                    enc(out + lo, in + lo, n, rank, k_s, k_n + lo, is_edge); });
++            };
++            this->decrypt_block_int_sum = [dec, nt, min_count](unsigned int *buf, int count,
++                    std::vector<unsigned int> &k_s, unsigned int k_n) {
++                if (count < min_count) { dec(buf, count, k_s, k_n); return; }
++                hear_parallel_for(nt, count, [&](int lo, int n) { dec(buf + lo, n, k_s, k_n + lo); });
++            };
++        }
++    }
++#endif
++
+ #ifdef TSC_PROF
+     init_tsc();
+     tsc_comm.reserve(TSC_NUM_MEASUREMENTS);

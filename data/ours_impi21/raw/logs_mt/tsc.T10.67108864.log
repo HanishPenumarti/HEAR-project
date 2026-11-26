@@ -1,0 +1,9 @@
+
+# OSU MPI Allreduce Latency Test v7.0
+# Size       Avg Latency(us)   Min Latency(us)   Max Latency(us)  Iterations
+67108864            50973.61          50719.68          51253.41         250
+comm=96424492
+mmalloc=333
+mfree=2113
+encrypt=9125021
+decrypt=6014833
