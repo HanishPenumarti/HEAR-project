@@ -7,6 +7,7 @@ Usage: python export_datasets.py <data_dir> <out_dir>
 Each file's meta carries the code that produced it (this script, summarize.py,
 parse_logs.py), read from disk so that the published code is the code that ran.
 """
+import importlib.util
 import json
 import re
 import sys
@@ -19,7 +20,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 R = json.loads((DATA / "results.json").read_text(encoding="utf-8"))
 
 CODE = [{"label": n, "value": (HERE / n).read_text(encoding="utf-8"), "type": "code", "lang": "python"}
-        for n in ("parse_logs.py", "summarize.py", "export_datasets.py")]
+        for n in ("parse_logs.py", "summarize.py", "export_datasets.py", "impi21_tables.py")]
 PAPER_IN = ("Paper: the authors' raw logs (artifacts/logs.sc23.tar.gz) and accuracy CSVs "
             "in github.com/spcl/libhear at commit 88f114f; Piz Daint, 36 cores/node, "
             "Aries 100 Gb/s, Cray MPICH.")
@@ -276,7 +277,7 @@ write("setup", [
     {"aspect": "Cores per node", "paper": "36", "ours": "20 (Hyper-Threading off; on for compute00/07, one rank per physical core)"},
     {"aspect": "Nodes used", "paper": "up to 32 (scaling), 48 (GPT-3)", "ours": "up to 4"},
     {"aspect": "Network", "paper": "Cray Aries, 100 Gb/s", "ours": "Mellanox Connect-IB, 40 Gb/s QDR InfiniBand (3.19 GB/s measured point-to-point)"},
-    {"aspect": "MPI", "paper": "Cray MPICH 7.7.18", "ours": "Intel MPI 2018 Update 2, DAPL fabric"},
+    {"aspect": "MPI", "paper": "Cray MPICH 7.7.18", "ours": "Intel MPI 2018 Update 2, DAPL fabric; every performance result rerun on Intel MPI 2021.7.1 (verbs provider)"},
     {"aspect": "Compiler", "paper": "clang 13.0.1, -O3 -ffast-math -march=native", "ours": "GCC 4.8.5, same flags plus -std=c++11; also GCC 9.3, icpc 18 and clang 9.0.0"},
     {"aspect": "Libraries", "paper": "OpenSSL 1.1.1, MPFR 4.1.0", "ours": "OpenSSL 1.0.2k, MPFR 4.1.0 (built from source)"},
     {"aspect": "Scheduler", "paper": "Slurm", "ours": "PBS Pro 14 (site submission wrapper)"},
@@ -473,6 +474,15 @@ else:
                            f"{len(clang)} within 15 points of the paper"
                            + (", same ranking" if same_order else "")}[st])
 write("scorecard", card)
+
+# ---- rerun on Intel MPI 2021.7.1 and the threaded-encryption experiment (impi21_tables.py) ----
+R21_PATH = DATA / "results_impi21.json"
+if R21_PATH.exists():
+    spec = importlib.util.spec_from_file_location("impi21_tables", HERE / "impi21_tables.py")
+    T21 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(T21)
+    for name, rows in T21.tables(DATA, R, json.loads(R21_PATH.read_text(encoding="utf-8"))).items():
+        write(name, rows)
 
 stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
 (OUT / "hear_results.json").write_text(json.dumps({"generated": stamp, "tables": TABLES, "meta": META},

@@ -74,6 +74,8 @@
     <p class="hr-meta">Paper numbers are recomputed from the authors’ own raw logs with the same formulas as ours, so each pair compares like with like. Our runs used at most 4 nodes; the paper’s GPT-3 run (48 nodes) is out of scope.</p>
   </header>
 
+  <p class="hr-meta" id="also">Also below: <a href="#mpi2021">every performance result rerun on Intel MPI 2021.7.1</a>, and <a href="#threads">an experiment of our own</a> that splits HEAR’s encryption across cores. The scorecard covers the Intel MPI 2018 runs.</p>
+
   <section class="hr-sec" id="scorecard">
     <h2>Scorecard</h2>
     <div class="hr-scroll">
@@ -307,13 +309,80 @@
       <div class="hr-chart hr-tall" data-draw="dnnb_chart">—</div>
       <figcaption>One node, 20 ranks, every variant in the same job (compute00, Turbo Boost on). 100% = native MPI in that job. Chunking costs nothing on one node, and synchronous HEAR is a few points faster than pipelined.</figcaption>
     </figure>
-    <p>What one node cannot show: at 40 and 80 ranks our GCC overheads are 6 to 14 times the encryption time alone, and they still scale with encryption speed (GCC 4.8.5 is far slower than GCC 9.3 there). Whether clang closes that multi-node gap is untested. Job B was planned for four nodes but every Hyper-Threading-off node was busy for hours, and the only other free node, compute07, cannot start MPI ranks.</p>
+    <p>What one node cannot show: at 40 and 80 ranks our GCC overheads are 6 to 14 times the encryption time alone, and they still scale with encryption speed (GCC 4.8.5 is far slower than GCC 9.3 there). Job B was later run on four nodes (80 ranks, rows “job B” at 80 ranks in the table below), and the whole training set again on Intel MPI 2021: see <a href="#mpi2021">Every performance result, rerun on a newer MPI</a>.</p>
     <details>
       <summary>Table</summary>
       <div class="hr-scroll">
         <table data-source="dnn" data-row-key="source,run,model,nranks,build">
           <thead><tr><th data-field="source">Source</th><th data-field="run">Run</th><th data-field="model">Model</th><th data-field="nranks" class="hr-num">Ranks</th><th data-field="build">libhear compiler</th><th data-field="native_s" class="hr-num">Native s/iter</th><th data-field="hear_s" class="hr-num">HEAR s/iter</th><th data-field="hear_pct" class="hr-num">HEAR % of native</th></tr></thead>
           <tbody data-draw="dnn_rows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="hr-sec" id="mpi2021">
+    <div class="hr-eyebrow">Rerun · Intel MPI 2021.7.1</div>
+    <h2>Every performance result, rerun on a newer MPI</h2>
+    <p class="hr-find">Intel MPI 2018 handles one large Allreduce slowly, so splitting it into blocks made pipelined HEAR look faster than plain MPI. On Intel MPI 2021.7.1, the last release for the cluster’s CentOS 7, plain MPI is several times faster and HEAR is judged against a fast Allreduce, as in the paper. HEAR runs as the paper ran it, pipelined, against plain unsplit MPI. With 18 ranks per node, pipelined HEAR reaches <b data-draw="m21_tp36" data-source="impi21_scaling" data-field="hear_pct" data-where="run=Intel MPI 2021&amp;nranks=36">—</b>% of plain MPI on 2 nodes and <b data-draw="m21_tp72" data-source="impi21_scaling" data-field="hear_pct" data-where="run=Intel MPI 2021&amp;nranks=72">—</b>% on 4 (paper: <b data-draw="m21_tp36p" data-source="impi21_scaling" data-field="hear_pct" data-where="run=Paper&amp;nranks=36">—</b>% at 36 ranks, <b data-draw="m21_tp72p" data-source="impi21_scaling" data-field="hear_pct" data-where="run=Paper&amp;nranks=72">—</b>% at 72). In training at 72 ranks, ResNet-152 takes <b data-draw="m21_rn" data-source="impi21_dnn" data-field="pct" data-where="run=Intel MPI 2021&amp;model=ResNet-152&amp;nranks=72&amp;variant=Pipelined HEAR (paper's setup), clang 9">—</b>% of its plain-MPI time (paper, 256 ranks: <b data-draw="m21_rnp" data-source="impi21_dnn" data-field="pct" data-where="run=Paper&amp;model=ResNet-152">—</b>%).</p>
+    <div class="hr-scroll">
+      <table data-source="impi21" data-row-key="where">
+        <thead><tr>
+          <th data-field="result">Result</th>
+          <th data-field="where">In the paper</th>
+          <th data-field="paper">Paper</th>
+          <th data-field="mpi2018">Ours, Intel MPI 2018</th>
+          <th data-field="mpi2021">Ours, Intel MPI 2021</th>
+          <th data-field="why">Why</th>
+        </tr></thead>
+        <tbody data-draw="m21_rows"></tbody>
+      </table>
+    </div>
+    <figure class="hr-fig" data-source="impi21_scaling" id="mpi2021-scaling">
+      <h3>Pipelined HEAR as a percentage of plain MPI, 16 MiB</h3>
+      <div class="hr-legend"><span><i class="hr-key hr-line hr-k-paper"></i>Paper (Cray MPICH)</span><span><i class="hr-key hr-line hr-k-ours"></i>Ours, Intel MPI 2018</span><span><i class="hr-key hr-line" style="background:var(--hr-c2)"></i>Ours, Intel MPI 2021</span></div>
+      <div class="hr-chart" data-draw="m21_tp_chart">—</div>
+      <figcaption>Best pipelining block at each point, integer sum. Our points: 1, 2, 4, 10, 18 and 20 ranks per node on 2 nodes, then 18 and 20 per node on 4 nodes. Above 100% (Intel MPI 2018 only) HEAR beats plain MPI because splitting the message speeds up that MPI. With all 20 cores per node busy (40 and 80 ranks), Intel MPI 2021’s plain Allreduce slows down several-fold, which inflates those two percentages; the 18-per-node points (36, 72) are the fair comparison.</figcaption>
+    </figure>
+    <figure class="hr-fig" data-source="impi21_dnn" id="mpi2021-training">
+      <h3>Training iteration time as a percentage of plain MPI, 72 ranks (18 per node)</h3>
+      <div class="hr-legend"><span><i class="hr-key hr-k-paper"></i>Paper, pipelined HEAR (256 ranks)</span><span><i class="hr-key" style="background:var(--hr-c2)"></i>Ours, pipelined HEAR (paper’s setup)</span><span><i class="hr-key" style="background:var(--hr-c3)"></i>Ours, unpipelined HEAR (our variant)</span><span><i class="hr-key" style="background:var(--cds-chart-muted)"></i>Ours, plain MPI split into 1 MiB blocks, no encryption</span></div>
+      <div class="hr-chart hr-tall" data-draw="m21_dnn_chart">—</div>
+      <figcaption>libhear built with clang 9, Intel MPI 2021.7.1, compute01–04. Splitting alone, with no encryption, already costs ResNet-152 about 31%: pipelined HEAR is held back by the split, not by the encryption. Unpipelined HEAR lands within 4 points of the paper on all three models, but the paper ran the pipelined version.</figcaption>
+    </figure>
+    <details>
+      <summary>Tables</summary>
+      <div class="hr-scroll">
+        <table data-source="impi21_scaling" data-row-key="run,nranks">
+          <thead><tr><th data-field="run">Run</th><th data-field="nranks" class="hr-num">Ranks</th><th data-field="ppn" class="hr-num">Per node</th><th data-field="hear_pct" class="hr-num">Pipelined HEAR % of plain</th><th data-field="best_block">Best block</th><th data-field="lat16_pct" class="hr-num">16 B latency overhead %</th></tr></thead>
+          <tbody data-draw="m21_sc_rows"></tbody>
+        </table>
+      </div>
+      <div class="hr-scroll">
+        <table data-source="impi21_dnn" data-row-key="run,model,nranks,variant">
+          <thead><tr><th data-field="run">Run</th><th data-field="model">Model</th><th data-field="nranks" class="hr-num">Ranks</th><th data-field="variant">Variant</th><th data-field="pct" class="hr-num">% of plain MPI</th></tr></thead>
+          <tbody data-draw="m21_dnn_rows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="hr-sec" id="threads">
+    <div class="hr-eyebrow">Our addition · not in the paper</div>
+    <h2>Splitting one rank’s encryption across cores</h2>
+    <p class="hr-find">The paper’s HEAR encrypts single-threaded in every rank. With one rank per node on 4 nodes and a 256 MiB Allreduce, splitting each rank’s encryption and decryption across 10 threads cuts unpipelined HEAR from <b data-draw="th_1" data-source="threads" data-field="pct_of_plain" data-where="message=256 MiB&amp;variant=HEAR, 1 thread">—</b>% of plain MPI’s time to <b data-draw="th_10" data-source="threads" data-field="pct_of_plain" data-where="message=256 MiB&amp;variant=HEAR, 10 threads">—</b>%. Encryption drops from <b data-draw="th_e1" data-source="threads" data-field="encrypt_ms" data-where="message=256 MiB&amp;variant=HEAR, 1 thread">—</b> ms to <b data-draw="th_e10" data-source="threads" data-field="encrypt_ms" data-where="message=256 MiB&amp;variant=HEAR, 10 threads">—</b> ms but stops improving after 5–10 threads, most likely because the buffers far exceed the cache and memory bandwidth becomes the limit. Communication does not change.</p>
+    <figure class="hr-fig" data-source="threads">
+      <div class="hr-legend"><span><i class="hr-key" style="background:var(--hr-c3)"></i>Encrypt</span><span><i class="hr-key" style="background:var(--cds-chart-muted)"></i>Communicate</span><span><i class="hr-key" style="background:var(--hr-c4)"></i>Decrypt</span></div>
+      <div class="hr-chart hr-tall" data-draw="th_chart">—</div>
+      <figcaption>Unpipelined HEAR, 4 nodes × 1 rank, Intel MPI 2021, integer sum. Bars: time per Allreduce split into its stages, from the CPU cycle counter in a separate run. Labels: total time, median of 3 trials, and its percentage of plain MPI. Each thread runs the authors’ unchanged routine on its slice of the buffer (<code>control/hear_threads.patch</code>), and the results were checked identical to plain MPI at 1, 3, 7 and 20 threads. compute00 (Turbo Boost and Hyper-Threading on) replaced two nodes another user was holding.</figcaption>
+    </figure>
+    <p class="hr-find">With the paper’s pipelined HEAR, threads help less: at best <b data-draw="th_p5" data-source="threads" data-field="pct_of_plain" data-where="message=256 MiB&amp;variant=Pipelined HEAR (1 MiB blocks), 5 threads">—</b>% of plain MPI at 256 MiB, because splitting the message already costs time on Intel MPI 2021 and the threads restart for every 1 MiB block. Threads only help when cores sit idle; in the paper’s full-node runs every core is already a rank encrypting its own data.</p>
+    <details>
+      <summary>Table</summary>
+      <div class="hr-scroll">
+        <table data-source="threads" data-row-key="message,variant">
+          <thead><tr><th data-field="message">Per rank</th><th data-field="variant">Variant</th><th data-field="time_ms" class="hr-num">ms (median)</th><th data-field="min_trial_ms" class="hr-num">Fastest trial</th><th data-field="max_trial_ms" class="hr-num">Slowest trial</th><th data-field="pct_of_plain" class="hr-num">% of plain</th><th data-field="encrypt_ms" class="hr-num">Encrypt ms</th><th data-field="comm_ms" class="hr-num">Communicate ms</th><th data-field="decrypt_ms" class="hr-num">Decrypt ms</th></tr></thead>
+          <tbody data-draw="th_rows"></tbody>
         </table>
       </div>
     </details>
@@ -361,6 +430,8 @@
       <li>Fig 5’s driver script is a Python program; the compute nodes have no Python 3, so the same commands ran from a bash loop.</li>
       <li>Jobs ran through the cluster’s PBS submission wrapper, on nodes with Hyper-Threading off and Turbo Boost off. The clang checks (jobs A and B) ran on compute00, the only node that could run them: another user’s jobs held every Hyper-Threading-off node for hours, and compute07 rejects the job account’s SSH logins, so MPI cannot start ranks there. compute00 has Hyper-Threading and Turbo Boost on; every rank was pinned to its own physical core, and each comparison in those jobs uses baselines measured in the same job. Job B therefore ran on one node (20 ranks) instead of four.</li>
       <li>clang: LLVM’s signed 9.0.0 release binaries (signature verified), unpacked inside our work directory and called by absolute path; nothing system-wide changed. LLVM publishes 9.0.0 binaries built for an older Linux (SLES 11.3) that run on the cluster’s CentOS 7 without compiling LLVM from source; the paper used clang 13.</li>
+      <li>Intel MPI 2021.7.1: the runtime from Intel’s PyPI package (<code>impi-rt</code>, hash checked), unpacked inside our work directory; same binaries (the library interface is compatible). It needs <code>I_MPI_HYDRA_BOOTSTRAP=ssh</code> and the <code>verbs;ofi_rxm</code> provider (the cluster’s UCX is too old for <code>mlx</code>). Points with 18 ranks per node (36, 72) were added because this MPI slows down sharply when all 20 cores are busy.</li>
+      <li>Threaded encryption (our experiment): <code>control/hear_threads.patch</code> on a copy of libhear, built with clang 9 by <code>build_mt.sh</code>. A first run used a version that skipped the last elements for some sizes; its correctness check caught it, and those results are not used.</li>
       <li>Security check: the authors’ <code>security.cpp</code>, unchanged, on three slices of 512 plaintexts each, built seven ways; plus an independent numpy version.</li>
     </ul>
   </details>
@@ -572,7 +643,7 @@ window.HR = (function () {
     const x = d3.scaleLinear().domain([0, max]).nice().range([0, W - endW]);
     const ticks = x.ticks(Math.max(2, Math.floor(W / 90)));
     svg.append('g').attr('class', 'hr-grid').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickValues(ticks).tickSize(-(H - mb - mt)).tickFormat(''));
-    svg.append('g').attr('class', 'hr-axis').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat((v) => fmt.int(v)).tickSizeOuter(0));
+    svg.append('g').attr('class', 'hr-axis').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat(o.tickFormat || ((v) => fmt.int(v))).tickSizeOuter(0));
     let y = mt;
     groups.forEach((g) => {
       svg.append('text').attr('class', 'hr-cat').attr('x', 0).attr('y', y + 12).style('font-weight', 'var(--cds-font-weight-medium)').text(g.label);
@@ -592,7 +663,7 @@ window.HR = (function () {
         svg.append('text').attr('class', 'hr-val').attr('x', x(x0) + 6).attr('y', yb + barH - 2).text(r.end);
         const hit = svg.append('rect').attr('class', 'hr-hit').attr('x', 0).attr('y', y).attr('width', W).attr('height', rowH - 4).attr('fill', 'transparent').attr('tabindex', 0)
           .attr('aria-label', g.label + ' ' + r.label + ': ' + r.end);
-        const on = (ev) => showTip(el, ev, g.label + ' · ' + r.label, r.segs.filter((s) => s.value).map((s) => [s.key, fmt.int(s.value) + ' cycles', s.color]).concat([['overhead', r.end, null]]));
+        const on = (ev) => showTip(el, ev, g.label + ' · ' + r.label, r.segs.filter((s) => s.value).map((s) => [s.key, o.valueText ? o.valueText(s.value) : fmt.int(s.value) + ' cycles', s.color]).concat([['overhead', r.end, null]]));
         hit.on('pointermove', on).on('focus', () => on({})).on('pointerleave blur', () => hideTip(el));
         y += rowH;
       });
@@ -1049,7 +1120,7 @@ dash.draw('async_chart', (el) => {
 
 dash.draw('dnnb_chart', (el) => {
   if (!HR.rowsOk('dnn')) return HR.placeholder(el, 'dnn');
-  const rows = dash.data('dnn').data.filter((r) => r.source === 'Ours' && r.run === 'job B');
+  const rows = dash.data('dnn').data.filter((r) => r.source === 'Ours' && r.run === 'job B' && r.nranks === 20);
   if (!rows.length) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'hr-ph'; p.textContent = 'Job B has not run yet.'; el.append(p); return; }
   const series = [['none: native MPI chunked like HEAR', 'Native MPI chunked like HEAR, no encryption', HR.MUTED],
     ['GCC 4.8.5', 'Pipelined HEAR, GCC 4.8.5', HR.col(1)], ['GCC 9.3', 'Pipelined HEAR, GCC 9.3', HR.col(2)], ['clang 9', 'Pipelined HEAR, clang 9', HR.col(4)],
@@ -1073,4 +1144,101 @@ dash.draw('dnn_chart', (el) => {
   const vals = rows.map((r) => r.hear_pct);
   HR.hbars(el, { rows: data, domain: [0, Math.max(140, d3.max(vals) * 1.05)], tickFormat: (v) => v + '%', refs: [{ x: 100 }], aria: 'Training iteration time with HEAR as a percentage of native, by model, paper and ours' });
 });
+
+/* Intel MPI 2021 rerun and threaded-encryption sections */
+dash.loader('impi21', { description: 'Takes the Intel MPI 2021 rerun summary table from the results file.', fn: ({ answer }) => ({ data: answer.tables.impi21, columns: Object.keys(Object.assign({}, ...answer.tables.impi21)), meta: answer.meta }) });
+dash.loader('impi21_scaling', { description: 'Takes the per-rank-count scaling table (paper, Intel MPI 2018, Intel MPI 2021) from the results file.', fn: ({ answer }) => ({ data: answer.tables.impi21_scaling, columns: Object.keys(Object.assign({}, ...answer.tables.impi21_scaling)), meta: answer.meta }) });
+dash.loader('impi21_dnn', { description: 'Takes the training-overhead table per variant (paper, Intel MPI 2018, Intel MPI 2021) from the results file.', fn: ({ answer }) => ({ data: answer.tables.impi21_dnn, columns: Object.keys(Object.assign({}, ...answer.tables.impi21_dnn)), meta: answer.meta }) });
+dash.loader('threads', { description: 'Takes the threaded-encryption table (job 32555) from the results file.', fn: ({ answer }) => ({ data: answer.tables.threads, columns: Object.keys(Object.assign({}, ...answer.tables.threads)), meta: answer.meta }) });
+
+(function () {
+  const cell = (name, id, where, field) => dash.draw(name, (el) => {
+    const d = dash.data(id);
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const r = d.data.find((row) => Object.entries(where).every(([k, v]) => String(row[k]) === String(v)));
+    el.textContent = r && r[field] != null ? String(r[field]) : '—';
+  });
+  const P21 = "Pipelined HEAR (paper's setup), clang 9";
+  cell('m21_tp36', 'impi21_scaling', { run: 'Intel MPI 2021', nranks: 36 }, 'hear_pct');
+  cell('m21_tp72', 'impi21_scaling', { run: 'Intel MPI 2021', nranks: 72 }, 'hear_pct');
+  cell('m21_tp36p', 'impi21_scaling', { run: 'Paper', nranks: 36 }, 'hear_pct');
+  cell('m21_tp72p', 'impi21_scaling', { run: 'Paper', nranks: 72 }, 'hear_pct');
+  cell('m21_rn', 'impi21_dnn', { run: 'Intel MPI 2021', model: 'ResNet-152', nranks: 72, variant: P21 }, 'pct');
+  cell('m21_rnp', 'impi21_dnn', { run: 'Paper', model: 'ResNet-152' }, 'pct');
+  cell('th_1', 'threads', { message: '256 MiB', variant: 'HEAR, 1 thread' }, 'pct_of_plain');
+  cell('th_10', 'threads', { message: '256 MiB', variant: 'HEAR, 10 threads' }, 'pct_of_plain');
+  cell('th_e1', 'threads', { message: '256 MiB', variant: 'HEAR, 1 thread' }, 'encrypt_ms');
+  cell('th_e10', 'threads', { message: '256 MiB', variant: 'HEAR, 10 threads' }, 'encrypt_ms');
+  cell('th_p5', 'threads', { message: '256 MiB', variant: 'Pipelined HEAR (1 MiB blocks), 5 threads' }, 'pct_of_plain');
+
+  dash.draw('m21_rows', (el) => {
+    if (!HR.rowsOk('impi21')) { el.replaceChildren(); return; }
+    HR.tbody(el, dash.data('impi21').data, [{ field: 'result' }, { field: 'where' }, { field: 'paper' }, { field: 'mpi2018' }, { field: 'mpi2021' }, { field: 'why' }], ['where']);
+  });
+  dash.draw('m21_sc_rows', (el) => {
+    if (!HR.rowsOk('impi21_scaling')) { el.replaceChildren(); return; }
+    HR.tbody(el, dash.data('impi21_scaling').data, [{ field: 'run' }, { field: 'nranks', num: true }, { field: 'ppn', num: true }, { field: 'hear_pct', num: true }, { field: 'best_block' }, { field: 'lat16_pct', num: true }], ['run', 'nranks']);
+  });
+  dash.draw('m21_dnn_rows', (el) => {
+    if (!HR.rowsOk('impi21_dnn')) { el.replaceChildren(); return; }
+    HR.tbody(el, dash.data('impi21_dnn').data, [{ field: 'run' }, { field: 'model' }, { field: 'nranks', num: true }, { field: 'variant' }, { field: 'pct', num: true }], ['run', 'model', 'nranks', 'variant']);
+  });
+  dash.draw('th_rows', (el) => {
+    if (!HR.rowsOk('threads')) { el.replaceChildren(); return; }
+    HR.tbody(el, dash.data('threads').data, [{ field: 'message' }, { field: 'variant' }, { field: 'time_ms', num: true }, { field: 'min_trial_ms', num: true }, { field: 'max_trial_ms', num: true }, { field: 'pct_of_plain', num: true }, { field: 'encrypt_ms', num: true }, { field: 'comm_ms', num: true }, { field: 'decrypt_ms', num: true }], ['message', 'variant']);
+  });
+
+  dash.draw('m21_tp_chart', (el) => {
+    if (!HR.rowsOk('impi21_scaling')) return HR.placeholder(el, 'impi21_scaling');
+    const rows = dash.data('impi21_scaling').data;
+    const runs = [['Paper', HR.col(0)], ['Intel MPI 2018', HR.col(1)], ['Intel MPI 2021', HR.col(2)]];
+    const series = runs.map(([run, color]) => ({
+      key: run, color,
+      points: rows.filter((r) => r.run === run && r.hear_pct != null).sort((a, b) => a.nranks - b.nranks)
+        .map((r) => ({ x: r.nranks, y: r.hear_pct, text: d3.format('.1f')(r.hear_pct) + '% (' + r.ppn + '/node, ' + (r.best_block || '') + ')' })),
+    })).filter((s) => s.points.length);
+    const ys = rows.map((r) => r.hear_pct).filter((v) => v != null);
+    const xs = rows.map((r) => r.nranks);
+    HR.lines(el, {
+      series, height: 260, xType: 'log2', xDomain: [2, d3.max(xs)], xTicks: [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024].filter((t) => t <= d3.max(xs)),
+      xFormat: (v) => String(v), tipHead: (v) => v + ' ranks', xLabel: 'MPI ranks',
+      yDomain: [0, Math.max(100, d3.max(ys))], yFormat: (v) => v + '%', refs: [{ y: 100 }],
+      aria: 'Pipelined HEAR throughput as a percentage of plain MPI versus ranks: paper, ours on Intel MPI 2018, ours on Intel MPI 2021',
+    });
+  });
+
+  dash.draw('m21_dnn_chart', (el) => {
+    if (!HR.rowsOk('impi21_dnn')) return HR.placeholder(el, 'impi21_dnn');
+    const rows = dash.data('impi21_dnn').data;
+    const ours = (m, test) => rows.find((r) => r.run === 'Intel MPI 2021' && r.model === m && r.nranks === 72 && test(r.variant));
+    const bars = [
+      ['Paper, pipelined HEAR', (m) => rows.find((r) => r.run === 'Paper' && r.model === m), HR.col(0)],
+      ['Ours, pipelined HEAR', (m) => ours(m, (v) => v === P21), HR.col(2)],
+      ['Ours, unpipelined HEAR', (m) => ours(m, (v) => v.startsWith('Unpipelined')), HR.col(3)],
+      ['Ours, plain MPI split, no encryption', (m) => ours(m, (v) => v.startsWith('Plain MPI split')), HR.MUTED]];
+    const data = ['ResNet-152', 'CosmoFlow', 'DLRM'].map((m) => ({
+      label: m, bars: bars.map(([key, get, color]) => { const r = get(m); return { key, value: r ? r.pct : null, color, text: r ? d3.format('.1f')(r.pct) + '%' : '—' }; }),
+    }));
+    const max = d3.max(rows, (r) => r.pct) || 100;
+    HR.hbars(el, { rows: data, domain: [0, Math.max(120, max * 1.05)], tickFormat: (v) => v + '%', refs: [{ x: 100 }], aria: 'Training iteration time as a percentage of plain MPI at 72 ranks on Intel MPI 2021, with the paper for reference' });
+  });
+
+  dash.draw('th_chart', (el) => {
+    if (!HR.rowsOk('threads')) return HR.placeholder(el, 'threads');
+    const rows = dash.data('threads').data;
+    const groups = ['256 MiB', '64 MiB'].map((msg) => {
+      const plain = rows.find((r) => r.message === msg && r.variant.startsWith('Plain MPI'));
+      return {
+        label: msg + ' per rank' + (plain ? ' · plain MPI ' + d3.format('.1f')(plain.time_ms) + ' ms' : ''),
+        rows: rows.filter((r) => r.message === msg && r.variant.startsWith('HEAR, ') && r.threads)
+          .map((r) => ({
+            label: r.threads + (r.threads > 1 ? ' threads' : ' thread'),
+            segs: [{ key: 'encrypt', value: r.encrypt_ms, color: HR.col(3) }, { key: 'communicate', value: r.comm_ms, color: HR.MUTED }, { key: 'decrypt', value: r.decrypt_ms, color: HR.col(4) }],
+            end: d3.format('.1f')(r.time_ms) + ' ms · ' + d3.format('.0f')(r.pct_of_plain) + '%',
+          })),
+      };
+    }).filter((g) => g.rows.length);
+    HR.stack(el, { groups, valueText: (v) => d3.format('.1f')(v) + ' ms', tickFormat: (v) => v + ' ms', aria: 'Time per Allreduce split into encryption, communication and decryption, for 1, 5, 10 and 20 encryption threads' });
+  });
+})();
 </script>
