@@ -1,9 +1,8 @@
 # Sourced by every job body.  Sets up Intel MPI and helpers.
 # Expects ROOT (absolute hear_repro path) to be set by the caller.
-. /opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin/mpivars.sh
 umask 022
-BIN="$ROOT/build/bin"
-LIB="$ROOT/build/lib"
+BIN="$ROOT/build_clang_i21/bin"
+LIB="$ROOT/build_clang_i21/lib"
 RES="$ROOT/results"
 JOBNUM="${PBS_JOBID%%.*}"
 # Unique hosts of this allocation, in PBS order

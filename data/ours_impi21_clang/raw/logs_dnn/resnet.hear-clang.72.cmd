@@ -1,0 +1,1 @@
+2026-11-29 00:38:21 mpirun -n 72 -ppn 18 -hosts compute01.local,compute02.local,compute03.local,compute04.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build_clang_i21/lib/libhear_release.so -genv HEAR_ENABLE_AESNI 1 -genv HEAR_PIPELINING_BLOCK_SIZE 262144 -genv HEAR_MPOOL_SBUF_LEN 8388608 /home/<user>/BT2024190/hear_repro/build_clang_i21/bin/resnet_short

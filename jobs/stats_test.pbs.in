@@ -1,6 +1,0 @@
-#!/bin/sh
-#PBS -q workq
-#PBS -l select=1:ncpus=20:mpiprocs=20:host=compute00
-#PBS -l place=excl
-#PBS -l walltime=00:15:00
-bash @ROOT@/jobs/stats_test.sh @ROOT@

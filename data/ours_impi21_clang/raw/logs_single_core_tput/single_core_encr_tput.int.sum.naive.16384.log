@@ -1,0 +1,8 @@
+Buffer size: 65536 Bytes
+Dtype: int
+Op: sum
+Func: naive
+Avg encryption time: 0.00626729 sec.
+Avg encryption throughput: 0.0104568 Gbytes/sec.
+Avg decryption time: 0.00305206 sec.
+Avg decryption throughput: 0.0214727 Gbytes/sec.

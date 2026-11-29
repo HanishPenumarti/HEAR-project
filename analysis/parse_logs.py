@@ -6,7 +6,6 @@ Usage: python parse_logs.py <log_root> <out_dir> <label>
 Metrics follow the authors' postprocess_synthetic_perf.py:
   throughput per rank [GB/s] = msg_bytes / avg_latency_us * 1e-3
 """
-import json
 import os
 import re
 import sys
@@ -90,22 +89,6 @@ def async_diag(root):
     return pd.DataFrame(out)
 
 
-def compilers(root):
-    """compilertest_*.log and checks_*.log: '<build> <dtype> <func> items=<n> encryption=<x> decryption=<y>'.
-    turbo: from the log header's no_turbo=<0|1>; logs without it ran on the Turbo-off nodes."""
-    out = []
-    for p in sorted(list(Path(root, "compilers").glob("compilertest_*.log")) + list(Path(root, "checks").glob("checks_*.log"))):
-        text = p.read_text(errors="replace")
-        nt = re.search(r"no_turbo=(\d)", text)
-        turbo = "on" if nt and nt.group(1) == "0" else "off"
-        for line in text.splitlines():
-            m = re.match(r"^(\S+) (int|float) (\S+) items=(\d+) encryption=([\d.eE+-]+) decryption=([\d.eE+-]+)", line)
-            if m:
-                out.append(dict(build=m.group(1), dtype=m.group(2), func=m.group(3), items=int(m.group(4)),
-                                encryption=float(m.group(5)), decryption=float(m.group(6)), turbo=turbo))
-    return pd.DataFrame(out)
-
-
 def single_core(root):
     out = []
     for p in sorted(Path(root, "logs_single_core_tput").glob("single_core_encr_tput*.log")):
@@ -127,7 +110,7 @@ def dnn(root):
     """DNN proxy logs. 'run' says which job produced them: P2/P3 (logs_dnn), job B
     (logs_dnn_b, a self-contained native/GCC 9.3/clang comparison) or the paper (dnn)."""
     out = []
-    for d, run in (("logs_dnn", "P2-P3"), ("logs_dnn_b", "B"), ("dnn", "paper")):
+    for d, run in (("logs_dnn", "P2-P3"), ("dnn", "paper")):
         for p in sorted(Path(root, d).glob("*.log")):
             parts = p.name.split(".")
             app, mode = parts[0], parts[1]
@@ -142,51 +125,6 @@ def dnn(root):
     return pd.DataFrame(out)
 
 
-def float_b(root):
-    """Job B 16 MiB runs: logs_float_b/float.<mode>.<n>.log and logs_int_b/int.<mode>.<n>.log,
-    mode = baseline | chunked | sync-<build> | pipe-<build>."""
-    out = []
-    for d, dtype in (("logs_float_b", "float"), ("logs_int_b", "int")):
-        for p in sorted(Path(root, d).glob(f"{dtype}.*.log")):
-            _, mode, n, _ = p.name.split(".")
-            r = osu_row(p)
-            if r:
-                out.append(dict(dtype=dtype, mode=mode, nranks=int(n), **r))
-    return pd.DataFrame(out)
-
-
-def contention(root):
-    """checks_*.log: 'contention <build> <dtype> <func> k=<k> enc_per_core=<x> dec_per_core=<y>'."""
-    out = []
-    for p in sorted(Path(root, "checks").glob("checks_*.log")):
-        for m in re.finditer(r"contention (\S+) (\S+) (\S+) k=(\d+) enc_per_core=([\d.e+-]+) dec_per_core=([\d.e+-]+)",
-                             p.read_text(errors="replace")):
-            out.append(dict(build=m.group(1), dtype=m.group(2), func=m.group(3), k=int(m.group(4)),
-                            encryption=float(m.group(5)), decryption=float(m.group(6))))
-    return pd.DataFrame(out)
-
-
-def security_slices(root):
-    """checks_*.log section 3: '<build> <md5> max count <c>: <n> ciphertexts;...' per slice."""
-    out, sl = [], None
-    for p in sorted(Path(root, "checks").glob("checks_*.log")):
-        for line in p.read_text(errors="replace").splitlines():
-            m = re.match(r"-- slice \[(\d+),(\d+)\)", line)
-            if m:
-                sl = (int(m.group(1)), int(m.group(2)))
-                continue
-            m = re.match(r"^(\S+)\s+([0-9a-f]{12})\s+(.*)$", line)
-            if m and sl:
-                hist = {int(a): int(b) for a, b in re.findall(r"max count (\d+): (\d+) ciphertexts", m.group(3))}
-                out.append(dict(build=m.group(1), start=sl[0], end=sl[1], md5=m.group(2),
-                                max_count=max(hist) if hist else None,
-                                keys_at_max=hist.get(max(hist)) if hist else None,
-                                histogram=json.dumps(hist)))
-    df = pd.DataFrame(out)
-    # each job prints the comparison for every build present: keep one row per (build, slice)
-    return df.drop_duplicates(["build", "start"], keep="last").reset_index(drop=True) if len(df) else df
-
-
 def main():
     root, outdir, label = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(outdir, exist_ok=True)
@@ -194,9 +132,7 @@ def main():
               "allreduce_int_scaling": scaling(root, "int"),
               "allreduce_float_scaling": scaling(root, "float"),
               "single_core_tput": single_core(root), "dnn": dnn(root),
-              "async_diag": async_diag(root), "compilers": compilers(root),
-              "float_b": float_b(root), "contention": contention(root),
-              "security_slices": security_slices(root)}
+              "async_diag": async_diag(root)}
     for name, df in tables.items():
         if len(df):
             df.insert(0, "source", label)

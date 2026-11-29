@@ -1,0 +1,126 @@
+== 2026-11-28 23:42:02 job 33255.master.local on compute01.local compute02.local compute03.local compute04.local
+== Intel(R) MPI Library for Linux* OS, Version 2021.7 Build 20221022 (id: f7b29a2495); FI_PROVIDER=verbs;ofi_rxm; bootstrap=ssh
+== 2026-11-28 23:42:02 Fig 9 at 80 ranks (20 per node), ResNet-152: 5+10 iterations
+23:44:40 rc=0 cosmoflow.baseline.80.log                                  
+23:47:47 rc=0 cosmoflow.chunked.80.log                                   
+23:51:24 rc=0 cosmoflow.hear-clang.80.log                                
+23:54:35 rc=0 cosmoflow.sync-clang.80.log                                
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 1.014301 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 1.208200 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 1.411733 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 1.237620 s.
+23:55:33 rc=0 dlrm.baseline.80.log                                       
+23:56:38 rc=0 dlrm.chunked.80.log                                        
+23:57:45 rc=0 dlrm.hear-clang.80.log                                     
+23:58:51 rc=0 dlrm.sync-clang.80.log                                     
+MoEs: Rank = 0, world_size = 80, global batch = 2048, DLRM runtime per iteration = 0.244241 s
+MoEs: Rank = 0, world_size = 80, global batch = 2048, DLRM runtime per iteration = 0.276220 s
+MoEs: Rank = 0, world_size = 80, global batch = 2048, DLRM runtime per iteration = 0.293792 s
+MoEs: Rank = 0, world_size = 80, global batch = 2048, DLRM runtime per iteration = 0.284040 s
+00:00:26 rc=0 resnet.baseline.80.log                                     
+00:02:27 rc=0 resnet.chunked.80.log                                      
+00:04:59 rc=0 resnet.hear-clang.80.log                                   
+00:06:50 rc=0 resnet.sync-clang.80.log                                   
+ResNet-152 with pure data parallelism runtime for each iteration = 5.740574 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 7.620150 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 9.995497 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 6.880134 s. 
+== 2026-11-29 00:06:50 Fig 7/8 node scaling: 80 ranks (20 per node), int sum, 2 trials, with controls
+00:07:00 rc=0 osu_allreduce.baseline.80.8.1.log                          8                      34.29             33.51             36.48      100000
+00:07:12 rc=0 osu_allreduce.baseline.80.8.2.log                          8                      40.22             37.69             50.44      100000
+00:07:23 rc=0 osu_allreduce.baseline.80.16.1.log                         16                     37.26             36.20             44.27      100000
+00:07:35 rc=0 osu_allreduce.baseline.80.16.2.log                         16                     46.18             45.24             52.81      100000
+00:08:33 rc=0 osu_allreduce.baseline.80.16777216.1.log                   16777216           149124.56         132790.11         164628.44         300
+00:09:34 rc=0 osu_allreduce.baseline.80.16777216.2.log                   16777216           160080.24         142268.56         177298.14         300
+00:09:44 rc=0 osu_allreduce.optimized.80.8.1.log                         8                      37.33             35.95             43.26      100000
+00:09:56 rc=0 osu_allreduce.optimized.80.8.2.log                         8                      38.13             36.64             45.04      100000
+00:10:06 rc=0 osu_allreduce.optimized.80.16.1.log                        16                     33.46             31.24             39.04      100000
+00:10:17 rc=0 osu_allreduce.optimized.80.16.2.log                        16                     40.05             38.39             46.64      100000
+00:12:00 rc=0 osu_allreduce.optimized.80.16777216.16384.1.log            16777216           323223.46         323162.02         323408.38         300
+00:13:34 rc=0 osu_allreduce.optimized.80.16777216.16384.2.log            16777216           289855.88         289814.11         290428.20         300
+00:14:56 rc=0 osu_allreduce.optimized.80.16777216.65536.1.log            16777216           247989.66         247795.17         248964.91         300
+00:16:22 rc=0 osu_allreduce.optimized.80.16777216.65536.2.log            16777216           262885.26         262686.13         263508.98         300
+00:18:04 rc=0 osu_allreduce.optimized.80.16777216.262144.1.log           16777216           311575.17         310958.00         312971.85         300
+00:19:43 rc=0 osu_allreduce.optimized.80.16777216.262144.2.log           16777216           303054.55         302419.11         305129.60         300
+00:20:39 rc=0 osu_allreduce.optimized.80.16777216.1048576.1.log          16777216           148850.31         145626.99         152660.43         300
+00:21:32 rc=0 osu_allreduce.optimized.80.16777216.1048576.2.log          16777216           146561.79         143818.46         150472.22         300
+00:22:29 rc=0 osu_allreduce.sync.80.16777216.1.log                       16777216           141982.22         127523.53         155237.49         300
+00:23:40 rc=0 osu_allreduce.sync.80.16777216.2.log                       16777216           180497.20         164325.71         198502.00         300
+00:25:33 rc=0 osu_allreduce.chunked.80.16777216.16384.1.log              16777216           348757.20         348412.10         348980.56         300
+00:27:28 rc=0 osu_allreduce.chunked.80.16777216.16384.2.log              16777216           357585.70         357474.71         357740.07         300
+00:28:50 rc=0 osu_allreduce.chunked.80.16777216.65536.1.log              16777216           247809.93         247636.64         248825.86         300
+00:30:12 rc=0 osu_allreduce.chunked.80.16777216.65536.2.log              16777216           244903.19         244723.54         245780.44         300
+00:31:34 rc=0 osu_allreduce.chunked.80.16777216.262144.1.log             16777216           247214.16         246574.56         249210.57         300
+00:32:56 rc=0 osu_allreduce.chunked.80.16777216.262144.2.log             16777216           242488.28         241820.70         244742.77         300
+00:33:38 rc=0 osu_allreduce.chunked.80.16777216.1048576.1.log            16777216           111118.34         108730.43         114718.15         300
+00:34:26 rc=0 osu_allreduce.chunked.80.16777216.1048576.2.log            16777216           126576.74         124094.65         131702.00         300
+== 2026-11-29 00:34:26 Fig 9 at 72 ranks (18 per node), ResNet-152: 5+10 iterations
+00:35:05 rc=0 cosmoflow.baseline.72.log                                  
+00:35:47 rc=0 cosmoflow.chunked.72.log                                   
+00:36:32 rc=0 cosmoflow.hear-clang.72.log                                
+00:37:14 rc=0 cosmoflow.sync-clang.72.log                                
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.240656 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.265802 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.288124 s.
+CosmoFlow with a hybrid of model and data parallelism runtime for each iteration = 0.261696 s.
+00:37:23 rc=0 dlrm.baseline.72.log                                       
+00:37:32 rc=0 dlrm.chunked.72.log                                        
+00:37:42 rc=0 dlrm.hear-clang.72.log                                     
+00:37:51 rc=0 dlrm.sync-clang.72.log                                     
+MoEs: Rank = 0, world_size = 72, global batch = 2048, DLRM runtime per iteration = 0.017653 s
+MoEs: Rank = 0, world_size = 72, global batch = 2048, DLRM runtime per iteration = 0.020374 s
+MoEs: Rank = 0, world_size = 72, global batch = 2048, DLRM runtime per iteration = 0.023166 s
+MoEs: Rank = 0, world_size = 72, global batch = 2048, DLRM runtime per iteration = 0.020060 s
+00:38:05 rc=0 resnet.baseline.72.log                                     
+00:38:21 rc=0 resnet.chunked.72.log                                      
+00:38:41 rc=0 resnet.hear-clang.72.log                                   
+00:38:57 rc=0 resnet.sync-clang.72.log                                   
+ResNet-152 with pure data parallelism runtime for each iteration = 0.713582 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 0.950003 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 1.199294 s. 
+ResNet-152 with pure data parallelism runtime for each iteration = 0.925662 s. 
+== 2026-11-29 00:38:57 Fig 7/8 node scaling: 72 ranks (18 per node), int sum, 2 trials, with controls
+00:39:00 rc=0 osu_allreduce.baseline.72.8.1.log                          8                       4.80              4.52              5.11      100000
+00:39:03 rc=0 osu_allreduce.baseline.72.8.2.log                          8                       4.77              4.48              5.11      100000
+00:39:06 rc=0 osu_allreduce.baseline.72.16.1.log                         16                      4.72              4.34              5.03      100000
+00:39:08 rc=0 osu_allreduce.baseline.72.16.2.log                         16                      4.86              4.59              5.17      100000
+00:39:19 rc=0 osu_allreduce.baseline.72.16777216.1.log                   16777216            26375.99          24896.17          27390.55         300
+00:39:29 rc=0 osu_allreduce.baseline.72.16777216.2.log                   16777216            26827.50          25278.70          27897.34         300
+00:39:32 rc=0 osu_allreduce.optimized.72.8.1.log                         8                       5.11              4.70              5.41      100000
+00:39:35 rc=0 osu_allreduce.optimized.72.8.2.log                         8                       5.10              4.66              5.41      100000
+00:39:37 rc=0 osu_allreduce.optimized.72.16.1.log                        16                      5.07              4.71              5.34      100000
+00:39:40 rc=0 osu_allreduce.optimized.72.16.2.log                        16                      4.97              4.65              5.25      100000
+00:39:58 rc=0 osu_allreduce.optimized.72.16777216.16384.1.log            16777216            50898.24          50875.86          50925.28         300
+00:40:16 rc=0 osu_allreduce.optimized.72.16777216.16384.2.log            16777216            52391.21          52367.80          52434.12         300
+00:40:32 rc=0 osu_allreduce.optimized.72.16777216.65536.1.log            16777216            46529.24          46446.58          46627.15         300
+00:40:49 rc=0 osu_allreduce.optimized.72.16777216.65536.2.log            16777216            46408.05          46325.08          46506.11         300
+00:41:10 rc=0 osu_allreduce.optimized.72.16777216.262144.1.log           16777216            61040.93          60705.05          61406.69         300
+00:41:31 rc=0 osu_allreduce.optimized.72.16777216.262144.2.log           16777216            61475.38          61121.95          61861.44         300
+00:41:54 rc=0 osu_allreduce.optimized.72.16777216.1048576.1.log          16777216            67440.58          65489.38          68827.63         300
+00:42:17 rc=0 osu_allreduce.optimized.72.16777216.1048576.2.log          16777216            65917.46          63982.47          67335.22         300
+00:42:33 rc=0 osu_allreduce.sync.72.16777216.1.log                       16777216            42408.39          40044.15          43775.44         300
+00:42:49 rc=0 osu_allreduce.sync.72.16777216.2.log                       16777216            42261.78          39869.18          43683.00         300
+00:43:05 rc=0 osu_allreduce.chunked.72.16777216.16384.1.log              16777216            48284.34          48263.10          48308.59         300
+00:43:22 rc=0 osu_allreduce.chunked.72.16777216.16384.2.log              16777216            47869.44          47848.61          47894.26         300
+00:43:37 rc=0 osu_allreduce.chunked.72.16777216.65536.1.log              16777216            43364.33          43284.98          43453.52         300
+00:43:52 rc=0 osu_allreduce.chunked.72.16777216.65536.2.log              16777216            42311.66          42233.65          42400.41         300
+00:44:08 rc=0 osu_allreduce.chunked.72.16777216.262144.1.log             16777216            44328.12          44019.24          44653.46         300
+00:44:24 rc=0 osu_allreduce.chunked.72.16777216.262144.2.log             16777216            45353.38          45034.54          45720.98         300
+00:44:42 rc=0 osu_allreduce.chunked.72.16777216.1048576.1.log            16777216            50036.04          48278.35          51222.32         300
+00:45:00 rc=0 osu_allreduce.chunked.72.16777216.1048576.2.log            16777216            49653.88          47872.28          50948.02         300
+== 2026-11-29 00:45:00 supplementary: float sum at 80 and 72 ranks, 1 trial
+00:45:12 rc=0 osu_allreduce.baseline.80.8.1.log                          8                      45.37             44.50             48.87      100000
+00:45:26 rc=0 osu_allreduce.baseline.80.16.1.log                         16                     47.20             44.09             52.89      100000
+00:46:24 rc=0 osu_allreduce.baseline.80.16777216.1.log                   16777216           145885.64         127704.01         163384.14         300
+00:46:35 rc=0 osu_allreduce.optimized.80.8.1.log                         8                      41.24             39.42             46.21      100000
+00:46:46 rc=0 osu_allreduce.optimized.80.16.1.log                        16                     34.32             33.15             40.83      100000
+00:48:24 rc=0 osu_allreduce.optimized.80.16777216.65536.1.log            16777216           298841.87         298681.02         299710.69         300
+00:50:10 rc=0 osu_allreduce.optimized.80.16777216.262144.1.log           16777216           323249.63         322679.62         324809.84         300
+00:50:12 rc=0 osu_allreduce.baseline.72.8.1.log                          8                       4.82              4.55              5.14      100000
+00:50:15 rc=0 osu_allreduce.baseline.72.16.1.log                         16                      4.62              4.34              4.95      100000
+00:50:25 rc=0 osu_allreduce.baseline.72.16777216.1.log                   16777216            26135.62          24842.64          27023.13         300
+00:50:28 rc=0 osu_allreduce.optimized.72.8.1.log                         8                       5.00              4.70              5.28      100000
+00:50:31 rc=0 osu_allreduce.optimized.72.16.1.log                        16                      5.06              4.72              5.37      100000
+00:50:49 rc=0 osu_allreduce.optimized.72.16777216.65536.1.log            16777216            52918.66          52805.88          53085.00         300
+00:51:11 rc=0 osu_allreduce.optimized.72.16777216.262144.1.log           16777216            64923.22          64592.23          65256.21         300
+== 2026-11-29 00:51:11 i21_p4 done

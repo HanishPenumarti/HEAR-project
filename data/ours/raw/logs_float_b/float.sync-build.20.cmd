@@ -1,1 +1,0 @@
-2026-11-20 12:20:22 mpirun -n 20 -ppn 20 -hosts compute00.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build/lib/libhear_release_mpool.so -genv HEAR_ENABLE_AESNI 1 -genv HEAR_MPOOL_SBUF_LEN 16777216 /home/<user>/BT2024190/hear_repro/build/bin/osu_allreduce_float -m 16777216:16777216 -f -i 300

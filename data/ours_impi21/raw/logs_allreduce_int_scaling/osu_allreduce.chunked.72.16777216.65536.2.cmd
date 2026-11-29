@@ -1,1 +1,0 @@
-2026-11-25 01:47:40 mpirun -n 72 -ppn 18 -hosts compute01.local,compute02.local,compute03.local,compute04.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build/lib/libchunk.so -genv CHUNK_BLOCK_SIZE 65536 /home/<user>/BT2024190/hear_repro/build/bin/osu_allreduce_int -m 16777216:16777216 -f -i 300

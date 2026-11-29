@@ -9,3 +9,10 @@ known_hosts_cluster
 __pycache__/
 *.pyc
 *.tgz
+
+/build*/
+/deps/
+/libhear/
+/src_dl/
+/results/
+/jobs/clang_i21/

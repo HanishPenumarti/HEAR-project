@@ -1,9 +1,0 @@
-[
- {
-  "check": "Authors' code, plaintexts 0-511",
-  "build": "numpy (independent)",
-  "fingerprint": "same as C++",
-  "max_count": 2,
-  "keys_at_max": 128
- }
-]

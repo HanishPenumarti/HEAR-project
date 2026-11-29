@@ -1,0 +1,13 @@
+== 2026-11-28 18:15:35 job 33219.master.local on compute03.local
+== Intel(R) MPI Library for Linux* OS, Version 2021.7 Build 20221022 (id: f7b29a2495); FI_PROVIDER=verbs;ofi_rxm; bootstrap=ssh
+no_turbo=1
+2026-11-28 18:15:39 int/aesni (2M items): encryption 7.73582 GB/s; decryption 11.963 GB/s; 
+2026-11-28 18:16:12 int/aesni_unroll (2M items): encryption 0.910218 GB/s; decryption 1.24908 GB/s; 
+/home/<user>/BT2024190/hear_repro/jobs/clang_i21/i21_fig5.sh: line 12: 135956 Aborted                 taskset -c 0 "$BIN/encr_perf_test" 1000 $n 1 $dtype sum $func > "$D/single_core_encr_tput.$dtype.sum.$func.$n.log" 2>&1
+/home/<user>/BT2024190/hear_repro/jobs/clang_i21/i21_fig5.sh: line 12: 135957 Aborted                 taskset -c 0 "$BIN/encr_perf_test" 1000 $n 1 $dtype sum $func > "$D/single_core_encr_tput.$dtype.sum.$func.$n.log" 2>&1
+2026-11-28 18:21:15 int/sha1avx2 (2M items): encryption 0.085553 GB/s; decryption 0.170695 GB/s; 
+2026-11-28 18:31:26 int/sha1sse2 (2M items): encryption 0.0426348 GB/s; decryption 0.0840425 GB/s; 
+2026-11-28 19:12:13 int/naive (2M items): encryption 0.0105354 GB/s; decryption 0.021273 GB/s; 
+2026-11-28 19:12:24 float/aesni_unroll (2M items): encryption 3.07205 GB/s; decryption 2.95686 GB/s; 
+2026-11-28 19:39:53 float/naive (2M items): encryption 0.0204815 GB/s; decryption 0.021295 GB/s; 
+== 2026-11-28 19:39:53 i21_fig5 done

@@ -1,0 +1,1 @@
+2026-11-29 00:38:05 mpirun -n 72 -ppn 18 -hosts compute01.local,compute02.local,compute03.local,compute04.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build_clang_i21/lib/libchunk.so -genv CHUNK_BLOCK_SIZE 262144 /home/<user>/BT2024190/hear_repro/build_clang_i21/bin/resnet_short

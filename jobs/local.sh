@@ -2,8 +2,8 @@
 # L (1 node): Fig 3 precision loss + correctness tests in parallel on separate cores.
 # (Fig 5 runs as its own job, jobs/fig5.sh: python3 is not installed on compute
 #  nodes, and the throughput test should have the node to itself.)
-ROOT="$1"; source "$ROOT/jobs/common.sh"
-OUT="$RES/local"; mkdir -p "$OUT"; chmod 777 "$OUT" 2>/dev/null
+ROOT="$1"; source "$ROOT/jobs/i21_common.sh"
+OUT="$OUT/local"; mkdir -p "$OUT"; chmod 777 "$OUT" 2>/dev/null
 exec > "$OUT/local_$JOBNUM.log" 2>&1
 echo "== $(stamp) job $PBS_JOBID on $(hostname)"
 lscpu | grep -E "Model name|CPU max MHz"; echo "no_turbo=$(cat /sys/devices/system/cpu/intel_pstate/no_turbo)"

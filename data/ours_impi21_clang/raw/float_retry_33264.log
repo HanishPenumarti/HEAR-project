@@ -1,0 +1,10 @@
+== 2026-11-28 21:48:38 job 33264.master.local on compute01.local compute02.local
+== Intel(R) MPI Library for Linux* OS, Version 2021.7 Build 20221022 (id: f7b29a2495); FI_PROVIDER=verbs;ofi_rxm; bootstrap=ssh
+21:48:49 rc=0 osu_allreduce.baseline.40.8.1.log                          8                      40.44             37.23             42.75      100000
+21:48:58 rc=0 osu_allreduce.baseline.40.16.1.log                         16                     29.05             27.85             31.81      100000
+21:49:56 rc=0 osu_allreduce.baseline.40.16777216.1.log                   16777216           130377.29          89599.51         171287.80         300
+21:50:05 rc=0 osu_allreduce.optimized.40.8.1.log                         8                      28.23             26.45             32.07      100000
+21:50:13 rc=0 osu_allreduce.optimized.40.16.1.log                        16                     29.50             23.77             30.50      100000
+21:51:26 rc=0 osu_allreduce.optimized.40.16777216.65536.1.log            16777216           215306.85         215142.23         215865.72         300
+21:53:06 rc=0 osu_allreduce.optimized.40.16777216.262144.1.log           16777216           304787.67         304240.30         306673.70         300
+== float retry done

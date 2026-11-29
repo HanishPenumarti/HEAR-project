@@ -1,0 +1,1 @@
+2026-11-28 20:00:34 mpirun -n 2 -ppn 1 -hosts compute01.local,compute02.local -genv LD_PRELOAD /home/<user>/BT2024190/hear_repro/build_clang_i21/lib/libhear_release_mpool.so -genv HEAR_ENABLE_AESNI 1 /home/<user>/BT2024190/hear_repro/build_clang_i21/bin/osu_allreduce_int -m 16:16 -f -i 100000

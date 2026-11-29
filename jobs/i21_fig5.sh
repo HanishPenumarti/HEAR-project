@@ -11,6 +11,8 @@ for dtype in int float; do
   for func in $funcs; do
     for j in $(seq 1 21); do
       n=$((2**j))
+      # The SHA-1/AVX2 kernel requires at least eight integers.
+      if [ "$func" = sha1avx2 ] && [ "$n" -lt 8 ]; then continue; fi
       taskset -c 0 "$BIN/encr_perf_test" 1000 $n 1 $dtype sum $func \
           > "$D/single_core_encr_tput.$dtype.sum.$func.$n.log" 2>&1
     done

@@ -1,0 +1,16 @@
+== 2026-11-28 19:43:03 job 33220.master.local on compute03.local
+Model name:            Intel(R) Xeon(R) CPU E5-2630 v4 @ 2.20GHz
+CPU max MHz:           3100.0000
+no_turbo=1
+== Fig 3 precision (MPFR 4.1.0) + correctness, in parallel
+2026-11-28 20:04:47 all done
+tail: option used in invalid context -- 3
+total 50300
+drwxr-xr-x 2 student3 student3      265 Nov 28 20:00 .
+drwxr-xr-x 3 student3 student3       29 Nov 28 19:46 ..
+-rw-r--r-- 1 student3 student3 12849893 Nov 28 19:53 11_float_addition_combined.csv
+-rw-r--r-- 1 student3 student3    48803 Nov 28 19:46 11_float_multiplication_new.csv
+-rw-r--r-- 1 student3 student3 12850028 Nov 28 20:00 24_float_addition_combined.csv
+-rw-r--r-- 1 student3 student3  6416167 Nov 28 19:47 24_float_multiplication_new.csv
+-rw-r--r-- 1 student3 student3 12890011 Nov 28  2026 53_float_addition_combined.csv
+-rw-r--r-- 1 student3 student3  6440011 Nov 28 19:47 53_float_multiplication_new.csv

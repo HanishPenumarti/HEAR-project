@@ -1,10 +1,7 @@
-# Sourced by the Intel MPI 2021 campaign jobs (jobs/i21_*.sh). Same experiments and commands as
-# the Intel MPI 2018 runs, but on Intel MPI 2021.7.1 (deps/impi2021) and writing to results/impi21
-# so the 2018 results are untouched. Expects ROOT.
 source "$ROOT/jobs/common.sh"; source "$ROOT/jobs/osu_lib.sh"; source "$ROOT/jobs/impi21_env.sh"
 # The mlx provider needs a newer UCX than the cluster's 1.5 (job 31646); use plain verbs.
 export FI_PROVIDER="verbs;ofi_rxm"
-OUT="$RES/impi21"; mkdir -p "$OUT"; chmod 777 "$OUT" 2>/dev/null
+OUT="$RES/impi21_clang"; mkdir -p "$OUT"; chmod 777 "$OUT" 2>/dev/null
 i21_header() {
     echo "== $(stamp) job $PBS_JOBID on ${NODES[*]}"
     echo "== $(mpirun --version 2>&1 | head -1); FI_PROVIDER=$FI_PROVIDER; bootstrap=$I_MPI_HYDRA_BOOTSTRAP"

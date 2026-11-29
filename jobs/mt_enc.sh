@@ -7,13 +7,10 @@
 # were kept busy by another user's back-to-back jobs.
 ROOT="$1"; source "$ROOT/jobs/i21_common.sh"
 D="$OUT/logs_mt"; mkdir -p "$D"; chmod 777 "$D" 2>/dev/null
-# runs of job 32551 used a library that skipped the last elements for some sizes: keep them aside
-if [ -e "$D/dcheck.T7.log" ]; then mkdir -p "$D/old_32551"; mv "$D"/*.cmd "$D"/dcheck.* "$D"/baseline.* "$D"/sync.* "$D"/mt_enc_3255[01].log "$D/old_32551/" 2>/dev/null; fi
 exec > "$D/mt_enc_$JOBNUM.log" 2>&1
 H4=$(hosts_csv 4); TMO=1800
 i21_header
 # build_mt.sh runs on the login node beforehand (compute nodes have no OpenSSL headers)
-rm -rf "$ROOT/build_mt"   # left by job 32550 (owned by the job account)
 ls "$ROOT/build_threads/lib/"*.so || { echo "run build_mt.sh first"; exit 1; }
 ML="$ROOT/build_threads/lib"; B="$BIN/osu_allreduce_int"
 export I_MPI_PIN_DOMAIN=node          # the single rank may use every core of its node
@@ -34,7 +31,7 @@ for msg in 268435456 67108864; do          # 256 MiB and 64 MiB per rank
     for t in 1 2 3; do
         native; osu_run "$D/baseline.$msg.$t.log" 4 1 "$H4" "$B" -m $msg:$msg -f -i 100 -x 5 -M 2147483648
         # the authors' unpatched library (clang 9 build): should equal 1 thread below
-        HENV=(-genv LD_PRELOAD "$ROOT/build_clang/lib/libhear_release_mpool.so" "${COMMON[@]}" -genv HEAR_MPOOL_SBUF_LEN $msg)
+        HENV=(-genv LD_PRELOAD "$ROOT/build_clang_i21/lib/libhear_release_mpool.so" "${COMMON[@]}" -genv HEAR_MPOOL_SBUF_LEN $msg)
         osu_run "$D/sync.stock.$msg.$t.log" 4 1 "$H4" "$B" -m $msg:$msg -f -i 100 -x 5 -M 2147483648
         for T in 1 5 10 20; do
             HENV=(-genv LD_PRELOAD "$ML/libhear_mt_mpool.so" "${COMMON[@]}" -genv HEAR_MPOOL_SBUF_LEN $msg -genv HEAR_ENCRYPT_THREADS $T)

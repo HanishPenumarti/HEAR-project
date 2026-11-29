@@ -1,0 +1,8 @@
+Buffer size: 131072 Bytes
+Dtype: int
+Op: sum
+Func: aesni_unroll
+Avg encryption time: 0.000143149 sec.
+Avg encryption throughput: 0.915636 Gbytes/sec.
+Avg decryption time: 0.000104704 sec.
+Avg decryption throughput: 1.25183 Gbytes/sec.
